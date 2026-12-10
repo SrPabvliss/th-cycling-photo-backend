@@ -227,6 +227,15 @@ export class EnvironmentVariables {
   @IsNumber()
   RIKUCHIY_TIMEOUT_MS?: number
 
+  // Feature flags (GrowthBook)
+  @IsOptional()
+  @IsString()
+  GROWTHBOOK_CLIENT_KEY?: string
+
+  @IsOptional()
+  @IsString()
+  GROWTHBOOK_API_HOST?: string
+
   // Payphone
   @IsEnum(['test', 'production'])
   PAYPHONE_ENVIRONMENT: string

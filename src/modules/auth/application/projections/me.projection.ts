@@ -32,4 +32,6 @@ export class MeProjection {
   permissionTemplate?: string | null
   /** Whether the principal operates in the platform tenant */
   isPlatform?: boolean
+  /** Every feature flag evaluated for this user */
+  featureFlags?: Record<string, boolean>
 }

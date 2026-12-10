@@ -7,6 +7,7 @@ import {
 } from '@shared/authorization/domain/ports/permission-repository.port'
 import type { PrincipalPermissions } from '@shared/authorization/domain/principal'
 import { AppException } from '@shared/domain'
+import { FEATURE_FLAGS, type IFeatureFlags } from '@shared/feature-flags'
 import {
   CONSENT_TYPE,
   POLICY_VERSIONS,
@@ -44,6 +45,7 @@ export class GetMeHandler implements IQueryHandler<GetMeQuery> {
     @Inject(PERMISSION_REPOSITORY) private readonly permissionRepo: IPermissionRepository,
     @Inject(USER_PROMPT_SNOOZE_REPOSITORY)
     private readonly promptSnoozeRepo: IUserPromptSnoozeRepository,
+    @Inject(FEATURE_FLAGS) private readonly featureFlags: IFeatureFlags,
   ) {}
 
   async execute(query: GetMeQuery): Promise<MeProjection> {
@@ -71,6 +73,12 @@ export class GetMeHandler implements IQueryHandler<GetMeQuery> {
     me.eventPermissions = this.eventPermissionsOf(p)
     me.tenantId = p.tenantId
     me.isPlatform = p.isPlatform
+    me.featureFlags = this.featureFlags.snapshot({
+      userId: me.id,
+      email: me.email,
+      tenantId: p.tenantId,
+      isPlatform: p.isPlatform,
+    })
 
     me.pendingPrompts = await this.findPendingPrompts(query.userId, me)
 
