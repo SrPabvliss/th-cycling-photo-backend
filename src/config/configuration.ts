@@ -17,6 +17,8 @@ export default () => {
 
   const { RIKUCHIY_BASE_URL, RIKUCHIY_SERVICE_KEY, RIKUCHIY_TIMEOUT_MS } = process.env
 
+  const { GROWTHBOOK_CLIENT_KEY, GROWTHBOOK_API_HOST } = process.env
+
   const {
     PAYPHONE_ENVIRONMENT,
     PAYPHONE_TOKEN,
@@ -157,6 +159,11 @@ export default () => {
       baseUrl: RIKUCHIY_BASE_URL || '',
       serviceKey: RIKUCHIY_SERVICE_KEY || '',
       timeoutMs: Number.parseInt(RIKUCHIY_TIMEOUT_MS || '5000', 10),
+    },
+    featureFlags: {
+      /** Read-only SDK key of this environment's GrowthBook connection. Empty: every flag is off. */
+      growthbookClientKey: GROWTHBOOK_CLIENT_KEY || '',
+      growthbookApiHost: GROWTHBOOK_API_HOST || 'https://cdn.growthbook.io',
     },
     payphone: {
       environment: PAYPHONE_ENVIRONMENT,
