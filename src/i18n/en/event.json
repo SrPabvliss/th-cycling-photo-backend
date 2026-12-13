@@ -17,5 +17,9 @@
   "tenant_quota_exceeded": "Your plan allows {quota} events and all of them are in use. Contact TitanTV to increase the quota.",
   "watermark_not_owned": "The selected watermark does not belong to your organisation",
   "no_contract_available": "You do not have an active contract with an available slot to create an event. Contact TitanTV.",
-  "date_range_invalid": "The end date cannot be earlier than the start date"
+  "date_range_invalid": "The end date cannot be earlier than the start date",
+  "already_published": "The event is already published",
+  "not_published": "The event is already a draft",
+  "cover_required_to_publish": "Upload a cover image to publish the event",
+  "cover_required_while_published": "A published event needs a cover. Replace it or move the event back to draft"
 }

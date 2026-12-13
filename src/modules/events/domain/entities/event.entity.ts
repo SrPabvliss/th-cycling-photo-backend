@@ -24,6 +24,7 @@ export class Event {
     public frozenAt: Date | null,
     public readonly audit: AuditFields,
     public readonly contractId: string | null = null,
+    public publishedAt: Date | null = null,
   ) {}
 
   static create(data: {
@@ -111,6 +112,29 @@ export class Event {
     this.audit.markUpdated()
   }
 
+  get isPublished(): boolean {
+    return this.publishedAt !== null
+  }
+
+  publish(hasCover: boolean): void {
+    if (this.isPublished) {
+      throw AppException.businessRule('event.already_published')
+    }
+    if (!hasCover) {
+      throw AppException.businessRule('event.cover_required_to_publish')
+    }
+    this.publishedAt = new Date()
+    this.audit.markUpdated()
+  }
+
+  unpublish(): void {
+    if (!this.isPublished) {
+      throw AppException.businessRule('event.not_published')
+    }
+    this.publishedAt = null
+    this.audit.markUpdated()
+  }
+
   setFrozen(frozen: boolean): void {
     this.isFrozen = frozen
     this.frozenAt = frozen ? new Date() : null
@@ -170,6 +194,7 @@ export class Event {
     createdById?: string | null
     updatedById?: string | null
     contractId?: string | null
+    publishedAt?: Date | null
   }): Event {
     return new Event(
       data.id,
@@ -197,6 +222,7 @@ export class Event {
         updatedById: data.updatedById,
       }),
       data.contractId ?? null,
+      data.publishedAt ?? null,
     )
   }
 }

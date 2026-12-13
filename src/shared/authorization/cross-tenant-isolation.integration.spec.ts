@@ -316,7 +316,7 @@ describe('cross-tenant isolation', () => {
     const orderScopeA = await authz.resolveEventScope(userA.id, 'order.read')
 
     // Events
-    const events = await eventRepo.getEventsList(page, { tab: 'active' }, scopeA)
+    const events = await eventRepo.getEventsList(page, { tab: 'all' }, scopeA)
     expect(events.items.map((e) => e.id)).toContain(eventA.id)
     expect(events.items.map((e) => e.id)).not.toContain(eventB.id)
     expect(await eventRepo.getEventDetailBySlug(eventB.slug, scopeA)).toBeNull()
@@ -341,7 +341,7 @@ describe('cross-tenant isolation', () => {
     expect(scopeB.all).toBe(false)
 
     // Events
-    const events = await eventRepo.getEventsList(page, { tab: 'active' }, scopeB)
+    const events = await eventRepo.getEventsList(page, { tab: 'all' }, scopeB)
     expect(events.items.map((e) => e.id)).toContain(eventB.id)
     expect(events.items.map((e) => e.id)).not.toContain(eventA.id)
     expect(await eventRepo.getEventDetailBySlug(eventA.slug, scopeB)).toBeNull()
@@ -365,7 +365,7 @@ describe('cross-tenant isolation', () => {
     expect(scopeP.all).toBe(true)
 
     // Events
-    const events = await eventRepo.getEventsList(page, { tab: 'active' }, scopeP)
+    const events = await eventRepo.getEventsList(page, { tab: 'all' }, scopeP)
     const ids = events.items.map((e) => e.id)
     expect(ids).toContain(eventA.id)
     expect(ids).toContain(eventB.id)
@@ -378,7 +378,7 @@ describe('cross-tenant isolation', () => {
     it('keeps a retoucher of another tenant event out of its events and orders', async () => {
       const events = await eventRepo.getEventsList(
         page,
-        { tab: 'active' },
+        { tab: 'all' },
         await authz.resolveEventScope(retoucher.id, 'event.read'),
       )
       expect(events.items.map((e) => e.id)).not.toContain(eventB.id)

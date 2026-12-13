@@ -41,6 +41,8 @@ export class EventDetailProjection {
   ordersCount: number
   soldPhotoCount: number
   isFrozen: boolean
+  /** When the event was published; null while it is a draft */
+  publishedAt: Date | null
   frozenAt: Date | null
   organizerName: string
   eventTypeId: number

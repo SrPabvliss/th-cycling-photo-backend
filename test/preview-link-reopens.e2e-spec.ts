@@ -16,7 +16,7 @@ import { PrismaService } from '../src/shared/infrastructure'
 import { createAuthenticatedUser, type TestAuthUser } from './fixtures/factories/auth.factory'
 import { ensurePaymentSystemUser } from './fixtures/factories/payment-system-user.factory'
 import { createPhotoFixture } from './fixtures/factories/photo.factory'
-import { createEventFixture } from './fixtures/factories/user.factory'
+import { createOnSaleEventFixture } from './fixtures/factories/user.factory'
 
 /**
  * A preview link is taken while an order on it is alive: placed and not cancelled, or a card
@@ -152,7 +152,7 @@ describe('A preview link whose order is no longer alive (e2e)', () => {
     staff = await createAuthenticatedUser(db(), jwt, 'admin')
     await buyerReady(first)
     await buyerReady(second)
-    eventId = await createEventFixture(db())
+    eventId = await createOnSaleEventFixture(db())
   })
 
   // GET /preview/:token allows 10 lookups a minute per IP, and every request here comes from the

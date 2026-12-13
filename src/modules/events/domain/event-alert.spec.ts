@@ -9,7 +9,7 @@ import {
 
 const base: EventFacts = {
   isArchived: false,
-  hasCover: true,
+  isPublished: true,
   isFrozen: false,
   photoCount: 100,
   photosUploaded: 100,
@@ -21,11 +21,11 @@ describe('isVisible', () => {
     expect(isVisible({ ...base, isFrozen: true })).toBe(true)
   })
 
-  it('excludes an active event with no cover', () => {
-    expect(isVisible({ ...base, hasCover: false })).toBe(false)
+  it('excludes a draft event', () => {
+    expect(isVisible({ ...base, isPublished: false })).toBe(false)
   })
 
-  it('excludes an archived event even with a cover', () => {
+  it('excludes an archived event even when published', () => {
     expect(isVisible({ ...base, isArchived: true })).toBe(false)
   })
 })
@@ -52,14 +52,20 @@ describe('quota', () => {
 
 describe('resolveEventAlert', () => {
   it('states archived above everything else', () => {
-    expect(resolveEventAlert({ ...base, isArchived: true, hasCover: false, isFrozen: true })).toBe(
-      'archived',
-    )
+    expect(
+      resolveEventAlert({ ...base, isArchived: true, isPublished: false, isFrozen: true }),
+    ).toBe('archived')
   })
 
-  it('states no_cover above quota_exhausted and frozen', () => {
-    const e = { ...base, hasCover: false, isFrozen: true, photosUploaded: 1000, photoQuota: 1000 }
-    expect(resolveEventAlert(e)).toBe('no_cover')
+  it('states draft above quota_exhausted and frozen', () => {
+    const e = {
+      ...base,
+      isPublished: false,
+      isFrozen: true,
+      photosUploaded: 1000,
+      photoQuota: 1000,
+    }
+    expect(resolveEventAlert(e)).toBe('draft')
   })
 
   it('states quota_exhausted above frozen', () => {

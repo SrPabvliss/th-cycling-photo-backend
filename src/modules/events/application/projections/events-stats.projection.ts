@@ -3,8 +3,8 @@ export class EventsStatsProjection {
   totalEvents: number
   /** Events not archived */
   activeEvents: number
-  /** Events that are not archived and have a cover — sellable, per `isVisible` */
-  visibleEvents: number
+  /** Events that are not archived and are published — per `isVisible` */
+  publishedEvents: number
   /** Total photo count across scoped events */
   photosOnline: number
   /** Photos awaiting operator review (reviewed_at is null) across scoped events */
@@ -21,8 +21,8 @@ export class EventsStatsProjection {
   unpaidOrders: number
   tabs: {
     all: number
-    active: number
-    no_cover: number
+    published: number
+    draft: number
     frozen: number
     archived: number
   }

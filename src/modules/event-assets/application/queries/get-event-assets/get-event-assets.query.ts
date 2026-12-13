@@ -1,3 +1,6 @@
 export class GetEventAssetsQuery {
-  constructor(public readonly eventId: string) {}
+  constructor(
+    public readonly eventId: string,
+    public readonly userId: string | null,
+  ) {}
 }

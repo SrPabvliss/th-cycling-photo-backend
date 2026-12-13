@@ -27,7 +27,12 @@ export class CartWriteRepository implements ICartWriteRepository {
     await this.prisma.cartItem.upsert({
       where: { cart_id_photo_id: { cart_id: cartId, photo_id: photoId } },
       create: { cart_id: cartId, photo_id: photoId, event_id: eventId },
-      update: { removed_at: null, added_at: new Date() },
+      update: {
+        removed_at: null,
+        added_at: new Date(),
+        removal_reason: null,
+        removal_notice_seen_at: null,
+      },
     })
     return this.getSummary(cartId)
   }
@@ -46,6 +51,48 @@ export class CartWriteRepository implements ICartWriteRepository {
     await this.prisma.cartItem.updateMany({
       where: { cart_id: cartId, photo_id: { in: photoIds }, removed_at: null },
       data: { removed_at: new Date() },
+    })
+  }
+
+  async retireItemsOfEvents(cartId: string, eventIds: string[], seen = false): Promise<void> {
+    if (eventIds.length === 0) return
+
+    const now = new Date()
+    await this.prisma.cartItem.updateMany({
+      where: { cart_id: cartId, event_id: { in: eventIds }, removed_at: null },
+      data: {
+        removed_at: now,
+        removal_reason: 'event_unavailable',
+        removal_notice_seen_at: seen ? now : null,
+      },
+    })
+  }
+
+  async restoreUnseenItemsOfEvents(cartId: string, eventIds: string[]): Promise<void> {
+    if (eventIds.length === 0) return
+
+    // `added_at` is kept: the buyer never took these out, so the cart reads as they left it.
+    await this.prisma.cartItem.updateMany({
+      where: {
+        cart_id: cartId,
+        event_id: { in: eventIds },
+        removed_at: { not: null },
+        removal_reason: 'event_unavailable',
+        removal_notice_seen_at: null,
+      },
+      data: { removed_at: null, removal_reason: null },
+    })
+  }
+
+  async markRemovalNoticeSeen(cartId: string, eventId: string): Promise<void> {
+    await this.prisma.cartItem.updateMany({
+      where: {
+        cart_id: cartId,
+        event_id: eventId,
+        removal_reason: 'event_unavailable',
+        removal_notice_seen_at: null,
+      },
+      data: { removal_notice_seen_at: new Date() },
     })
   }
 
@@ -81,7 +128,12 @@ export class CartWriteRepository implements ICartWriteRepository {
       if (revived.length > 0) {
         await tx.cartItem.updateMany({
           where: { cart_id: userCartId, photo_id: { in: revived.map((i) => i.photo_id) } },
-          data: { removed_at: null, added_at: new Date() },
+          data: {
+            removed_at: null,
+            added_at: new Date(),
+            removal_reason: null,
+            removal_notice_seen_at: null,
+          },
         })
       }
       if (created.length > 0) {

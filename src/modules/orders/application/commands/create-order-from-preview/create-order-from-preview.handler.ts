@@ -1,3 +1,4 @@
+import { EVENT_READ_REPOSITORY, type IEventReadRepository } from '@events/domain/ports'
 import { Inject } from '@nestjs/common'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { NotificationsService } from '@notifications/application/services/notifications.service'
@@ -50,6 +51,7 @@ export class CreateOrderFromPreviewHandler
     private readonly previewWriteRepo: IPreviewLinkWriteRepository,
     @Inject(PAYMENT_TRANSACTION_WRITE_REPOSITORY)
     private readonly transactionWriteRepo: IPaymentTransactionWriteRepository,
+    @Inject(EVENT_READ_REPOSITORY) private readonly eventReadRepo: IEventReadRepository,
     private readonly buyerSnapshot: BuyerPurchaseSnapshotService,
     private readonly receiverResolver: PaymentReceiverResolver,
     private readonly notifications: NotificationsService,
@@ -58,6 +60,10 @@ export class CreateOrderFromPreviewHandler
   async execute(command: CreateOrderFromPreviewCommand): Promise<PreviewOrderCreatedProjection> {
     const previewLink = await this.previewReadRepo.findByToken(command.token)
     if (!previewLink) throw AppException.notFound('entities.preview_link', command.token)
+
+    if ((await this.eventReadRepo.findPublicEventIds([previewLink.eventId])).length === 0) {
+      throw AppException.businessRule('order.preview_not_available')
+    }
 
     if (
       previewLink.status !== PreviewLinkStatus.ACTIVE &&

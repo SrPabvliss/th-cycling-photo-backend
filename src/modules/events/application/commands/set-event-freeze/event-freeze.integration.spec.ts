@@ -261,6 +261,7 @@ describe('event freeze — the gallery/order boundary', () => {
         event_type_id: eventType.id,
         tenant_id: tenant.id,
         status: 'active',
+        published_at: new Date(),
         is_frozen: true,
         frozen_at: new Date(),
         // existsActiveEvent / getPublicEventDetail both require a cover_image asset.

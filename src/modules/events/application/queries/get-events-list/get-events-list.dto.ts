@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import { PaginationQueryDto } from '@shared/application'
 import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator'
 
-export const EVENT_TABS = ['all', 'active', 'no_cover', 'frozen', 'archived'] as const
+export const EVENT_TABS = ['all', 'published', 'draft', 'frozen', 'archived'] as const
 export type EventTab = (typeof EVENT_TABS)[number]
 
 export const EVENT_SORTS = [

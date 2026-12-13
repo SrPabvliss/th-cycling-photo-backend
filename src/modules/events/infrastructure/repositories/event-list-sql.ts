@@ -12,8 +12,8 @@ export function escapeLikeTerm(value: string): string {
 }
 
 export function resolveEventTab(tab: EventTab | undefined): EventTab {
-  return tab === 'active' ||
-    tab === 'no_cover' ||
+  return tab === 'published' ||
+    tab === 'draft' ||
     tab === 'frozen' ||
     tab === 'archived' ||
     tab === 'all'
@@ -33,12 +33,10 @@ export function resolveEventSort(sort: EventSort | undefined): EventSort {
 
 export function eventTabConditionSql(tab: EventTab): Prisma.Sql {
   switch (tab) {
-    case 'active':
-      return Prisma.sql`e.deleted_at IS NULL`
-    case 'no_cover':
-      return Prisma.sql`e.deleted_at IS NULL AND NOT EXISTS (
-      SELECT 1 FROM event_assets a WHERE a.event_id = e.id AND a.asset_type = 'cover_image'
-    )`
+    case 'published':
+      return Prisma.sql`e.deleted_at IS NULL AND e.published_at IS NOT NULL`
+    case 'draft':
+      return Prisma.sql`e.deleted_at IS NULL AND e.published_at IS NULL`
     case 'frozen':
       return Prisma.sql`e.is_frozen = TRUE`
     case 'archived':

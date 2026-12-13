@@ -252,6 +252,7 @@ describe('OrderReadRepository: how a buyer order is paid and where its event gal
     slug: 'vuelta-al-cotopaxi',
     status: 'active',
     deleted_at: null,
+    published_at: new Date('2026-11-01'),
     _count: { assets: 1 },
   }
 
@@ -310,6 +311,7 @@ describe('OrderReadRepository: how a buyer order is paid and where its event gal
     ['is archived', { status: 'archived' }],
     ['is frozen', { status: 'frozen' }],
     ['has no cover', { _count: { assets: 0 } }],
+    ['is a draft', { published_at: null }],
   ])('gives no event slug when the event %s, so the buyer is not sent to a 404', async (_, event) => {
     const detail = await detailOf(myOrderRow({ event: { ...visibleEvent, ...event } }))
 
@@ -329,6 +331,7 @@ describe('OrderReadRepository: how a buyer order is paid and where its event gal
       slug: true,
       status: true,
       deleted_at: true,
+      published_at: true,
       _count: { select: { assets: { where: { asset_type: 'cover_image' } } } },
     })
   })

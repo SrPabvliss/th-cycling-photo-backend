@@ -16,7 +16,7 @@ import { PAYMENT_GATEWAY_REGISTRY } from '../src/shared/payment-gateways'
 import { createAuthenticatedUser, type TestAuthUser } from './fixtures/factories/auth.factory'
 import { ensurePaymentSystemUser } from './fixtures/factories/payment-system-user.factory'
 import { createPhotoFixture } from './fixtures/factories/photo.factory'
-import { createEventFixture } from './fixtures/factories/user.factory'
+import { createOnSaleEventFixture } from './fixtures/factories/user.factory'
 
 const gateway = {
   provider: 'payphone',
@@ -111,7 +111,7 @@ describe('Opening a card payment on an order placed by transfer (e2e)', () => {
     await app.init()
 
     buyer = await createAuthenticatedUser(db(), moduleFixture.get(JwtService), 'customer')
-    eventId = await createEventFixture(db())
+    eventId = await createOnSaleEventFixture(db())
   })
 
   afterAll(async () => {

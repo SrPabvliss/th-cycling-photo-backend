@@ -38,11 +38,11 @@ const SPANISH = new Intl.Collator('es')
 type EventsStatsRow = {
   total_events: number
   active_events: number
-  visible_events: number
+  published_events: number
   near_or_over_quota: number
   tab_all: number
-  tab_active: number
-  tab_no_cover: number
+  tab_published: number
+  tab_draft: number
   tab_frozen: number
   tab_archived: number
   events_pending_review: number
@@ -198,7 +198,7 @@ export class EventReadRepository implements IEventReadRepository {
 
     const [row] = await this.prisma.$queryRaw<EventsStatsRow[]>(Prisma.sql`
       WITH scoped AS (
-        SELECT e.id, e.deleted_at, e.is_frozen, e.photo_quota, e.photos_uploaded
+        SELECT e.id, e.deleted_at, e.is_frozen, e.published_at, e.photo_quota, e.photos_uploaded
         FROM events e
         WHERE ${whereSql}
       ),
@@ -207,10 +207,8 @@ export class EventReadRepository implements IEventReadRepository {
           COUNT(*)::int AS total_events,
           COUNT(*) FILTER (WHERE e.deleted_at IS NULL)::int AS active_events,
           COUNT(*) FILTER (
-            WHERE e.deleted_at IS NULL AND EXISTS (
-              SELECT 1 FROM event_assets a WHERE a.event_id = e.id AND a.asset_type = 'cover_image'
-            )
-          )::int AS visible_events,
+            WHERE e.deleted_at IS NULL AND e.published_at IS NOT NULL
+          )::int AS published_events,
           COUNT(*) FILTER (
             WHERE e.deleted_at IS NULL
               AND e.photo_quota IS NOT NULL
@@ -220,8 +218,8 @@ export class EventReadRepository implements IEventReadRepository {
               )
           )::int AS near_or_over_quota,
           COUNT(*) FILTER (WHERE ${eventTabConditionSql('all')})::int AS tab_all,
-          COUNT(*) FILTER (WHERE ${eventTabConditionSql('active')})::int AS tab_active,
-          COUNT(*) FILTER (WHERE ${eventTabConditionSql('no_cover')})::int AS tab_no_cover,
+          COUNT(*) FILTER (WHERE ${eventTabConditionSql('published')})::int AS tab_published,
+          COUNT(*) FILTER (WHERE ${eventTabConditionSql('draft')})::int AS tab_draft,
           COUNT(*) FILTER (WHERE ${eventTabConditionSql('frozen')})::int AS tab_frozen,
           COUNT(*) FILTER (WHERE ${eventTabConditionSql('archived')})::int AS tab_archived,
           COUNT(*) FILTER (
@@ -250,7 +248,7 @@ export class EventReadRepository implements IEventReadRepository {
     return {
       totalEvents: row?.total_events ?? 0,
       activeEvents: row?.active_events ?? 0,
-      visibleEvents: row?.visible_events ?? 0,
+      publishedEvents: row?.published_events ?? 0,
       photosOnline: row?.photos_online ?? 0,
       pendingReview: row?.pending_review ?? 0,
       eventsPendingReview: row?.events_pending_review ?? 0,
@@ -260,8 +258,8 @@ export class EventReadRepository implements IEventReadRepository {
       unpaidOrders: row?.unpaid_orders ?? 0,
       tabs: {
         all: row?.tab_all ?? 0,
-        active: row?.tab_active ?? 0,
-        no_cover: row?.tab_no_cover ?? 0,
+        published: row?.tab_published ?? 0,
+        draft: row?.tab_draft ?? 0,
         frozen: row?.tab_frozen ?? 0,
         archived: row?.tab_archived ?? 0,
       },
@@ -563,20 +561,6 @@ export class EventReadRepository implements IEventReadRepository {
     )
   }
 
-  async existsActiveEvent(eventId: string): Promise<{ id: string; name: string } | null> {
-    // An event is considered "active" (publicly usable) only if it has a cover_image.
-    // This blocks order creation and gallery browsing for events without a cover.
-    return this.prisma.event.findFirst({
-      where: {
-        id: eventId,
-        status: 'active',
-        deleted_at: null,
-        assets: { some: { asset_type: 'cover_image' } },
-      },
-      select: { id: true, name: true },
-    })
-  }
-
   async existsActiveEventBySlug(slug: string): Promise<{ id: string; name: string } | null> {
     return this.prisma.event.findFirst({
       where: {
@@ -603,6 +587,14 @@ export class EventReadRepository implements IEventReadRepository {
       select: { id: true },
     })
     return events.map((event) => event.id)
+  }
+
+  async hasCoverImage(eventId: string): Promise<boolean> {
+    const cover = await this.prisma.eventAsset.findFirst({
+      where: { event_id: eventId, asset_type: 'cover_image' },
+      select: { id: true },
+    })
+    return cover !== null
   }
 
   async isFrozen(eventId: string): Promise<boolean> {

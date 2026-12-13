@@ -77,6 +77,7 @@ function buildHandler(
   const cartWriteRepo = {
     markConverted: jest.fn(() => Promise.resolve()),
     removeItems: jest.fn(() => Promise.resolve()),
+    retireItemsOfEvents: jest.fn(() => Promise.resolve()),
   }
 
   const replaceItems = jest.fn((_orderId: string, _items: unknown[]) => Promise.resolve())
@@ -416,6 +417,7 @@ describe('CheckoutCartHandler', () => {
     expect(await messageKeyOf(handler.execute(transferCheckout()))).toBe('cart.event_not_available')
     expect(eventReadRepo.findPublicEventIds).toHaveBeenCalledWith([EVENT])
     expect(orderWriteRepo.lockAndUpsertDraft).not.toHaveBeenCalled()
+    expect(cartWriteRepo.retireItemsOfEvents).toHaveBeenCalledWith(CART_ID, [EVENT], true)
     expect(cartWriteRepo.removeItems).not.toHaveBeenCalled()
     expect(cartWriteRepo.markConverted).not.toHaveBeenCalled()
     expect(notifications.emitOrderCreated).not.toHaveBeenCalled()

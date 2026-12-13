@@ -10,6 +10,12 @@ datasource db {
 
 // ─── ENUMs ──────────────────────────────────────────────────────────────────
 
+enum CartItemRemovalReason {
+  event_unavailable
+
+  @@map("cart_item_removal_reason")
+}
+
 enum EventStatus {
   active
   completed
@@ -417,6 +423,7 @@ model Event {
   photos_uploaded Int         @default(0)
   is_frozen       Boolean     @default(false)
   frozen_at       DateTime?   @db.Timestamptz
+  published_at    DateTime?   @db.Timestamptz
   pricing_config  Json?
   created_at      DateTime    @default(now()) @db.Timestamptz
   updated_at      DateTime    @default(now()) @updatedAt @db.Timestamptz
@@ -460,6 +467,7 @@ model Event {
   @@index([updated_by_id])
   @@index([tenant_id])
   @@index([contract_id])
+  @@index([published_at])
   @@map("events")
 }
 
@@ -1001,6 +1009,9 @@ model CartItem {
   event_id   String    @db.Uuid
   added_at   DateTime  @default(now()) @db.Timestamptz
   removed_at DateTime? @db.Timestamptz
+
+  removal_reason         CartItemRemovalReason?
+  removal_notice_seen_at DateTime?              @db.Timestamptz
 
   cart  Cart  @relation(fields: [cart_id], references: [id], onDelete: Cascade)
   photo Photo @relation(fields: [photo_id], references: [id], onDelete: Cascade)

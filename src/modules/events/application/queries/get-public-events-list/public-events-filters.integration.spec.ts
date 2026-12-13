@@ -175,6 +175,7 @@ describe('public events list: search and filters', () => {
                 : null,
           canton_id: data.withCanton ? canton.id : null,
           status: data.archived ? 'archived' : 'active',
+          published_at: new Date(),
           deleted_at: data.archived ? new Date() : null,
         },
       })
