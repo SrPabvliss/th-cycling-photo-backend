@@ -38,5 +38,6 @@
   "photo_color": "Color de la foto",
   "province": "Provincia",
   "retouched_photo": "Foto retocada",
-  "cost": "Costo"
+  "cost": "Costo",
+  "recap": "Recap"
 }

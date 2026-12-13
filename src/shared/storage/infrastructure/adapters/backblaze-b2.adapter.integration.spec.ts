@@ -58,6 +58,15 @@ describeIf('BackblazeB2Adapter (Integration)', () => {
     expect(url).toContain(testKey)
   })
 
+  it('downloadIfExists returns the bytes of an existing key', async () => {
+    const bytes = await adapter.downloadIfExists(testKey)
+    expect(bytes?.toString()).toBe('integration test content')
+  })
+
+  it('downloadIfExists returns null for a key that does not exist', async () => {
+    expect(await adapter.downloadIfExists(`integration-test/${Date.now()}-absent.json`)).toBeNull()
+  })
+
   it('should delete a file without error', async () => {
     await expect(adapter.delete(testKey)).resolves.not.toThrow()
   })

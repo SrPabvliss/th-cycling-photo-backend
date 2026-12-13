@@ -12,5 +12,6 @@
   "cover": "f",
   "payphone_account": "f",
   "province": "f",
-  "retouched_photo": "f"
+  "retouched_photo": "f",
+  "recap": "m"
 }

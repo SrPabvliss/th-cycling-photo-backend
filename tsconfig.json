@@ -29,6 +29,7 @@
       "@mail/*": ["src/modules/mail/*"],
       "@users/*": ["src/modules/users/*"],
       "@previews/*": ["src/modules/previews/*"],
+      "@recaps/*": ["src/modules/recaps/*"],
       "@deliveries/*": ["src/modules/deliveries/*"],
       "@orders/*": ["src/modules/orders/*"],
       "@notifications/*": ["src/modules/notifications/*"],
