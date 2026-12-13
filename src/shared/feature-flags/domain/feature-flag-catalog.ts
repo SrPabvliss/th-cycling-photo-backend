@@ -11,6 +11,10 @@ export const FEATURE_FLAG_KEYS = [
   'landing-ad-before-pricing',
   /** Home: the volume price band uses its short title. */
   'landing-price-title-short',
+  /** The 2026 recap exists for this person: "Mis fotos" gains its Recaps tab. */
+  'recap-2026',
+  /** Home: the entry banner to the 2026 recap, above the recent events. */
+  'recap-2026-banner',
 ] as const
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number]
