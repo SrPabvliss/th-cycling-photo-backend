@@ -39,6 +39,7 @@ import { AuthorizationModule } from './shared/authorization/authorization.module
 import { PermissionGuard } from './shared/authorization/infrastructure/guards/permission.guard'
 import { CloudflareModule } from './shared/cloudflare/cloudflare.module'
 import { CryptoModule } from './shared/crypto'
+import { FeatureFlagsModule } from './shared/feature-flags'
 import { RequestIdMiddleware } from './shared/http/middleware/request-id.middleware'
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module'
 import { PaymentGatewaysModule } from './shared/payment-gateways'
@@ -97,6 +98,7 @@ import { YupanaModule } from './shared/yupana/yupana.module'
     AiPipelineModule,
     YupanaModule,
     RikuchiyModule,
+    FeatureFlagsModule,
     CartModule,
     ClassificationsModule,
     ContractsModule,

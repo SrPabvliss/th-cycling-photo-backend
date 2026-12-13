@@ -1,5 +1,6 @@
 import type { IPermissionRepository } from '@shared/authorization/domain/ports/permission-repository.port'
 import { EMPTY_PRINCIPAL_PERMISSIONS } from '@shared/authorization/domain/principal'
+import { ALL_FLAGS_OFF, type IFeatureFlags } from '@shared/feature-flags'
 import { CONSENT_TYPE, POLICY_VERSIONS } from '../../../domain/constants/consent.constants'
 import { PROMPT_KEY } from '../../../domain/constants/user-prompt.constants'
 import type {
@@ -16,6 +17,11 @@ const emptyPromptSnoozeRepo = (): jest.Mocked<IUserPromptSnoozeRepository> =>
     findByUser: jest.fn().mockResolvedValue([]),
     lastSnoozedAt: jest.fn().mockResolvedValue(null),
   }) as jest.Mocked<IUserPromptSnoozeRepository>
+
+const flagsOff = (): jest.Mocked<IFeatureFlags> => ({
+  isOn: jest.fn().mockReturnValue(false),
+  snapshot: jest.fn().mockReturnValue(ALL_FLAGS_OFF()),
+})
 
 describe('GetMeHandler', () => {
   let handler: GetMeHandler
@@ -54,7 +60,40 @@ describe('GetMeHandler', () => {
 
     promptSnoozeRepo = emptyPromptSnoozeRepo()
 
-    handler = new GetMeHandler(authUserRepo, consentRepo, permissionRepo, promptSnoozeRepo)
+    handler = new GetMeHandler(
+      authUserRepo,
+      consentRepo,
+      permissionRepo,
+      promptSnoozeRepo,
+      flagsOff(),
+    )
+  })
+
+  it('evaluates the feature flags for the user, with tenant and platform from their permissions', async () => {
+    const featureFlags = flagsOff()
+    featureFlags.snapshot.mockReturnValue({ ...ALL_FLAGS_OFF(), 'landing-ad-before-pricing': true })
+    permissionRepo.load.mockResolvedValue({
+      ...EMPTY_PRINCIPAL_PERMISSIONS(),
+      tenantId: 'tenant-1',
+      isPlatform: true,
+    })
+    handler = new GetMeHandler(
+      authUserRepo,
+      consentRepo,
+      permissionRepo,
+      promptSnoozeRepo,
+      featureFlags,
+    )
+
+    const me = await handler.execute(query)
+
+    expect(featureFlags.snapshot).toHaveBeenCalledWith({
+      userId: 'user-1',
+      email: 'rider@example.com',
+      tenantId: 'tenant-1',
+      isPlatform: true,
+    })
+    expect(me.featureFlags?.['landing-ad-before-pricing']).toBe(true)
   })
 
   it('reports the terms consent as pending when it was never accepted', async () => {
@@ -141,7 +180,13 @@ describe('GetMeHandler — pendingPrompts', () => {
 
     promptSnoozeRepo = emptyPromptSnoozeRepo()
 
-    handler = new GetMeHandler(authUserRepo, consentRepo, permissionRepo, promptSnoozeRepo)
+    handler = new GetMeHandler(
+      authUserRepo,
+      consentRepo,
+      permissionRepo,
+      promptSnoozeRepo,
+      flagsOff(),
+    )
   })
 
   it('returns nothing when consents are still pending, even with an unverified email', async () => {
@@ -295,6 +340,7 @@ describe('GetMeHandler — permissions', () => {
       consentRepo as never,
       permissionRepo as never,
       promptSnoozeRepo,
+      flagsOff(),
     )
     const result = await handler.execute(new GetMeQuery('u1', 'a@b.c', 'customer'))
 
@@ -321,6 +367,7 @@ describe('GetMeHandler — permissions', () => {
       consentRepo as never,
       permissionRepo as never,
       promptSnoozeRepo,
+      flagsOff(),
     )
     const result = await handler.execute(new GetMeQuery('u1', 'a@b.c', 'customer'))
 
@@ -344,6 +391,7 @@ describe('GetMeHandler — permissions', () => {
       consentRepo as never,
       permissionRepo as never,
       promptSnoozeRepo,
+      flagsOff(),
     )
     const result = await handler.execute(new GetMeQuery('u1', 'a@b.c', 'customer'))
 
@@ -367,6 +415,7 @@ describe('GetMeHandler — permissions', () => {
       consentRepo as never,
       permissionRepo as never,
       promptSnoozeRepo,
+      flagsOff(),
     )
     const result = await handler.execute(new GetMeQuery('u1', 'a@b.c', 'customer'))
 
@@ -393,6 +442,7 @@ describe('GetMeHandler — permissions', () => {
       { findAcceptedTypes: jest.fn().mockResolvedValue([]) } as never,
       { load: jest.fn().mockResolvedValue(p) } as never,
       emptyPromptSnoozeRepo(),
+      flagsOff(),
     )
     const result = await handler.execute(new GetMeQuery('u1', 'a@b.c', 'operator'))
 
