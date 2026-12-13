@@ -45,6 +45,7 @@ describe('my orders: link to the event gallery', () => {
         tenant_id: tenantId,
         event_type_id: (await prisma.eventType.findFirstOrThrow()).id,
         status: setup.status ?? 'active',
+        published_at: new Date(),
         deleted_at: setup.deleted ? new Date('2026-11-10') : null,
       },
     })

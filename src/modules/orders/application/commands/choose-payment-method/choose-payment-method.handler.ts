@@ -1,4 +1,5 @@
 import { SettleCartCommand } from '@cart/application/commands'
+import { EVENT_READ_REPOSITORY, type IEventReadRepository } from '@events/domain/ports'
 import { Inject, Logger } from '@nestjs/common'
 import { CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { NotificationsService } from '@notifications/application/services/notifications.service'
@@ -30,6 +31,7 @@ export class ChoosePaymentMethodHandler implements ICommandHandler<ChoosePayment
     private readonly transactionWriteRepo: IPaymentTransactionWriteRepository,
     private readonly notifications: NotificationsService,
     private readonly receiverResolver: PaymentReceiverResolver,
+    @Inject(EVENT_READ_REPOSITORY) private readonly eventReadRepo: IEventReadRepository,
     private readonly commandBus: CommandBus,
   ) {}
 
@@ -44,8 +46,13 @@ export class ChoosePaymentMethodHandler implements ICommandHandler<ChoosePayment
       throw AppException.forbidden('payment.order_not_yours')
     }
 
+    const eventIds = [...new Set(found.map((order) => order.eventId))]
+    const publicEventIds = await this.eventReadRepo.findPublicEventIds(eventIds)
+    if (eventIds.some((eventId) => !publicEventIds.includes(eventId))) {
+      throw AppException.businessRule('payment.event_not_available')
+    }
+
     if (command.method === PaymentMethod.CARD) {
-      const eventIds = [...new Set(found.map((order) => order.eventId))]
       for (const eventId of eventIds) {
         if (!(await this.receiverResolver.acceptsCard(eventId))) {
           throw AppException.businessRule('payment.card_unavailable')

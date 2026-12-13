@@ -1,3 +1,4 @@
+import { EVENT_READ_REPOSITORY, type IEventReadRepository } from '@events/domain/ports'
 import { Inject } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
@@ -39,6 +40,7 @@ export class CreatePaymentIntentHandler implements ICommandHandler<CreatePayment
     @Inject(ORDER_PAYMENT_CONTEXT_REPOSITORY)
     private readonly contextRepo: IOrderPaymentContextRepository,
     private readonly receiverResolver: PaymentReceiverResolver,
+    @Inject(EVENT_READ_REPOSITORY) private readonly eventReadRepo: IEventReadRepository,
     @Inject(PAYMENT_TRANSACTION_WRITE_REPOSITORY)
     private readonly transactionRepo: IPaymentTransactionWriteRepository,
     @Inject(PAYMENT_GATEWAY_REGISTRY)
@@ -57,6 +59,13 @@ export class CreatePaymentIntentHandler implements ICommandHandler<CreatePayment
     }
     if (contexts.some((context) => context.buyerUserId !== command.buyerUserId)) {
       throw AppException.forbidden('payment.order_not_yours')
+    }
+
+    const publicEventIds = await this.eventReadRepo.findPublicEventIds([
+      ...new Set(contexts.map((context) => context.eventId)),
+    ])
+    if (contexts.some((context) => !publicEventIds.includes(context.eventId))) {
+      throw AppException.businessRule('payment.event_not_available')
     }
 
     if (contexts.some((context) => context.sellerTenantId === null)) {

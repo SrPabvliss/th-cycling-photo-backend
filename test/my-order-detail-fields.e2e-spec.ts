@@ -30,6 +30,7 @@ describe('My order detail: payment method and event gallery (e2e)', () => {
   async function createEvent(withCover: boolean): Promise<{ id: string; slug: string }> {
     const eventId = await createEventFixture(db())
     eventIds.push(eventId)
+    await prisma.event.update({ where: { id: eventId }, data: { published_at: new Date() } })
     if (withCover) {
       const assetSlug = randomUUID().replace(/-/g, '').slice(0, 30)
       await prisma.eventAsset.create({

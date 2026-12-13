@@ -73,6 +73,7 @@ describe('public owner legend', () => {
         tenant_id: tenant.id,
         event_type_id: evtType.id,
         status: 'active',
+        published_at: new Date(),
         snap_public_name: 'Foto Andes',
       },
     })
@@ -96,6 +97,7 @@ describe('public owner legend', () => {
         tenant_id: platformTenant.id,
         event_type_id: evtType.id,
         status: 'active',
+        published_at: new Date(),
         snap_public_name: PLATFORM_PUBLIC_NAME,
       },
     })

@@ -54,6 +54,8 @@ export class EventListProjection {
   soldPhotoCount: number
   /** Timestamp of the last photo upload */
   lastUploadAt: Date | null
+  /** When the event was published; null while it is a draft */
+  publishedAt: Date | null
   /** Whether the event is archived */
   isArchived: boolean
   /** Alert status for the event */

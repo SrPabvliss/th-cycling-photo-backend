@@ -81,6 +81,7 @@ function setup(
   )
   const receiverResolver = { acceptsCard: jest.fn().mockResolvedValue(options.acceptsCard ?? true) }
   const notifications = { emitOrderCreated: jest.fn() }
+  const eventReadRepo = { findPublicEventIds: jest.fn((ids: string[]) => Promise.resolve(ids)) }
 
   const handler = new CreateOrderFromPreviewHandler(
     orderWriteRepo as never,
@@ -88,6 +89,7 @@ function setup(
     previewReadRepo as never,
     previewWriteRepo as never,
     transactionWriteRepo as never,
+    eventReadRepo as never,
     buyerSnapshot,
     receiverResolver as never,
     notifications as never,

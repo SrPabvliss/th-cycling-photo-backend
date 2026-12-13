@@ -53,6 +53,7 @@ export async function createEventFixture(prisma: PrismaClient): Promise<string> 
  */
 export async function createOnSaleEventFixture(prisma: PrismaClient): Promise<string> {
   const eventId = await createEventFixture(prisma)
+  await prisma.event.update({ where: { id: eventId }, data: { published_at: new Date() } })
   await prisma.eventAsset.create({
     data: {
       event_id: eventId,

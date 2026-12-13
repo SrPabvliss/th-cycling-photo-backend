@@ -135,6 +135,8 @@ function buildHandler(orders: Order[], acceptsCard = true, cart = buildCart([], 
     acceptsCard: jest.fn().mockResolvedValue(acceptsCard),
   }
 
+  const eventReadRepo = { findPublicEventIds: jest.fn((ids: string[]) => Promise.resolve(ids)) }
+
   return {
     handler: new ChoosePaymentMethodHandler(
       writeRepo as never,
@@ -142,6 +144,7 @@ function buildHandler(orders: Order[], acceptsCard = true, cart = buildCart([], 
       transactionWriteRepo as never,
       notifications as never,
       receiverResolver as never,
+      eventReadRepo as never,
       cart.commandBus as never,
     ),
     saved,

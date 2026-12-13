@@ -171,6 +171,74 @@ describe('Event Entity', () => {
     })
   })
 
+  describe('publishing', () => {
+    it('should create an event that is not published', () => {
+      const event = Event.create(validData)
+
+      expect(event.publishedAt).toBeNull()
+      expect(event.isPublished).toBe(false)
+    })
+
+    it('should set publishedAt when published with a cover', () => {
+      const event = Event.create(validData)
+
+      event.publish(true)
+
+      expect(event.publishedAt).toBeInstanceOf(Date)
+      expect(event.isPublished).toBe(true)
+    })
+
+    it('should throw event.cover_required_to_publish when published without a cover', () => {
+      const event = Event.create(validData)
+
+      expect(() => event.publish(false)).toThrow('event.cover_required_to_publish')
+      expect(event.isPublished).toBe(false)
+    })
+
+    it('should throw event.already_published on double publish', () => {
+      const event = Event.create(validData)
+      event.publish(true)
+
+      expect(() => event.publish(true)).toThrow('event.already_published')
+    })
+
+    it('should clear publishedAt on unpublish', () => {
+      const event = Event.create(validData)
+      event.publish(true)
+
+      event.unpublish()
+
+      expect(event.publishedAt).toBeNull()
+      expect(event.isPublished).toBe(false)
+    })
+
+    it('should throw event.not_published when unpublishing a draft', () => {
+      const event = Event.create(validData)
+
+      expect(() => event.unpublish()).toThrow('event.not_published')
+    })
+
+    it('should keep a draft a draft across archive and restore', () => {
+      const event = Event.create(validData)
+
+      event.archive()
+      event.restore()
+
+      expect(event.publishedAt).toBeNull()
+    })
+
+    it('should keep publishedAt across archive and restore', () => {
+      const event = Event.create(validData)
+      event.publish(true)
+      const publishedAt = event.publishedAt
+
+      event.archive()
+      event.restore()
+
+      expect(event.publishedAt).toBe(publishedAt)
+    })
+  })
+
   describe('fromPersistence', () => {
     it('should reconstitute entity without validations', () => {
       const pastStart = new Date('2020-01-01')

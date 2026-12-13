@@ -1,3 +1,4 @@
+import { OptionalJwtAuthGuard } from '@auth/infrastructure/guards/optional-jwt-auth.guard'
 import {
   Body,
   Controller,
@@ -8,6 +9,8 @@ import {
   Param,
   Patch,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
@@ -16,6 +19,7 @@ import { CurrentUser, type ICurrentUser, Public } from '@shared/auth'
 import { BlocksWhenFrozen } from '@shared/authorization/presentation/decorators/freeze-policy.decorator'
 import { RequirePermission } from '@shared/authorization/presentation/decorators/require-permission.decorator'
 import { ApiEnvelopeErrorResponse, ApiEnvelopeResponse, SuccessMessage } from '@shared/http'
+import type { Request } from 'express'
 import {
   ConfirmAssetUploadCommand,
   ConfirmAssetUploadDto,
@@ -39,6 +43,7 @@ export class EventAssetsController {
   ) {}
 
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
   @SuccessMessage('success.LIST')
   @ApiOperation({ summary: 'List all assets for an event' })
@@ -49,8 +54,10 @@ export class EventAssetsController {
     type: EventAssetProjection,
     isArray: true,
   })
-  async getAssets(@Param('eventId') eventId: string) {
-    return this.queryBus.execute(new GetEventAssetsQuery(eventId))
+  @ApiEnvelopeErrorResponse({ status: 401, description: 'Authorization header sent but not valid' })
+  async getAssets(@Req() req: Request, @Param('eventId') eventId: string) {
+    const user = (req as Request & { user?: ICurrentUser }).user ?? null
+    return this.queryBus.execute(new GetEventAssetsQuery(eventId, user?.userId ?? null))
   }
 
   @RequirePermission('event_asset.presign')

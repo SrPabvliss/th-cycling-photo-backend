@@ -21,11 +21,12 @@ type EventSetup = {
   status?: 'active' | 'completed' | 'archived'
   cover?: boolean
   deleted?: boolean
+  draft?: boolean
 }
 
 /**
  * The cart only sells photos of events on public sale, under the same rule as the public
- * listing. What is already ordered is never taken back, and preview links stay a private way in.
+ * listing. What is already ordered is never taken back, and preview links do not sell an event that is not public.
  */
 describe('Buying only from events on public sale (e2e)', () => {
   let app: INestApplication<App>
@@ -46,7 +47,11 @@ describe('Buying only from events on public sale (e2e)', () => {
     eventIds.push(id)
     await prisma.event.update({
       where: { id },
-      data: { status: setup.status ?? 'active', deleted_at: setup.deleted ? new Date() : null },
+      data: {
+        status: setup.status ?? 'active',
+        deleted_at: setup.deleted ? new Date() : null,
+        published_at: setup.draft ? null : new Date(),
+      },
     })
     if (setup.cover !== false) {
       await prisma.eventAsset.create({
@@ -180,6 +185,7 @@ describe('Buying only from events on public sale (e2e)', () => {
       ['an archived event', { status: 'archived' }],
       ['a deleted event', { deleted: true }],
       ['an event without a cover', { cover: false }],
+      ['a draft event', { draft: true }],
     ] as const)('refuses a photo of %s with cart.event_not_available', async (_, setup) => {
       const eventId = await event(setup)
       const photoId = await createPhotoFixture(db(), eventId)
@@ -208,8 +214,10 @@ describe('Buying only from events on public sale (e2e)', () => {
         messageKey: 'cart.event_not_available',
       })
       expect(await prisma.order.count({ where: { event_id: eventId } })).toBe(0)
-      // The photo stays in the cart, so the buyer sees what to remove.
-      expect(await photoIdsInCart()).toEqual([photoId])
+      // The refused photos leave the cart, and the refusal itself is the notice: none is pending.
+      expect(await photoIdsInCart()).toEqual([])
+      const notices = await http().get('/api/v1/cart/removal-notices').set(asBuyer()).expect(200)
+      expect(notices.body.data).toEqual([])
     })
   })
 
@@ -233,7 +241,7 @@ describe('Buying only from events on public sale (e2e)', () => {
   })
 
   describe('preview links', () => {
-    it('still sell the photos they hold, even of an event that is not on public sale', async () => {
+    it('stop selling the photos of an event that is not on public sale', async () => {
       const eventId = await event({ cover: false })
       const photoId = await createPhotoFixture(db(), eventId)
       const link = await prisma.previewLink.create({
@@ -251,14 +259,10 @@ describe('Buying only from events on public sale (e2e)', () => {
         .post(`/api/v1/preview/${link.token}/orders`)
         .set(asBuyer())
         .send({ photoIds: [photoId], method: 'transfer', billingAccountId })
-        .expect(201)
+        .expect(422)
 
-      const order = await prisma.order.findUniqueOrThrow({ where: { id: res.body.data.id } })
-      expect(order).toMatchObject({
-        event_id: eventId,
-        preview_link_id: link.id,
-        status: 'pending',
-      })
+      expect(res.body.error.messageKey).toBe('order.preview_not_available')
+      expect(await prisma.order.count({ where: { event_id: eventId } })).toBe(0)
     })
   })
 })

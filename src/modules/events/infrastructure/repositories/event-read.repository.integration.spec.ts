@@ -72,6 +72,7 @@ describe('EventReadRepository events list SQL', () => {
         name?: string
         startDate?: Date
         cover?: boolean
+        published?: boolean
         isFrozen?: boolean
         deletedAt?: Date | null
         status?: 'active' | 'archived'
@@ -93,6 +94,7 @@ describe('EventReadRepository events list SQL', () => {
           province_id: overrides.located ? canton.province_id : null,
           canton_id: overrides.located ? canton.id : null,
           status: overrides.status ?? 'active',
+          published_at: overrides.published === false ? null : new Date(),
           is_frozen: overrides.isFrozen ?? false,
           frozen_at: overrides.isFrozen ? new Date() : null,
           deleted_at: overrides.deletedAt ?? null,
@@ -173,9 +175,11 @@ describe('EventReadRepository events list SQL', () => {
       photoQuota: 1000,
       photosUploaded: 4,
     })
-    await createEvent('noCover', 'a', {
-      name: 'Sin portada',
+    await createEvent('draft', 'a', {
+      name: 'Borrador',
       startDate: new Date('2026-02-01'),
+      cover: true,
+      published: false,
       photoQuota: 100,
       photosUploaded: 10,
     })
@@ -228,7 +232,7 @@ describe('EventReadRepository events list SQL', () => {
     await createPhotos('conPedidos', 4, { reviewed: 1, uploadedAt: new Date('2026-06-01') })
     await createPhotos('cupoAgotado', 2, { reviewed: 2, uploadedAt: new Date('2026-04-01') })
     await createPhotos('frozen', 1, { reviewed: 0, uploadedAt: new Date('2026-05-01') })
-    await createPhotos('noCover', 1, { reviewed: 0, uploadedAt: new Date('2026-03-01') })
+    await createPhotos('draft', 1, { reviewed: 0, uploadedAt: new Date('2026-03-01') })
 
     await createOrder('conPedidos', 'paid', '10.50')
     await createOrder('conPedidos', 'delivered', '5.25')
@@ -267,7 +271,7 @@ describe('EventReadRepository events list SQL', () => {
   it('keeps a frozen event visible — freezing never hides it from buyers', async () => {
     const row = await find('Congelado con portada')
     expect(row.alert).toBe('frozen')
-    expect(isVisible({ ...row, hasCover: row.coverImageSlug !== null })).toBe(true)
+    expect(isVisible({ ...row, isPublished: row.publishedAt !== null })).toBe(true)
   })
 
   it('gives every tab a total equal to the rows that tab returns', async () => {
@@ -278,22 +282,27 @@ describe('EventReadRepository events list SQL', () => {
 
     const byTab = Object.fromEntries(EVENT_TABS.map((tab, index) => [tab, pages[index].total]))
     expect(byTab.all).toBe(8)
-    expect(byTab.active + byTab.archived).toBe(byTab.all)
-    expect(byTab.no_cover).toBe(1)
+    expect(byTab.published + byTab.draft + byTab.archived).toBe(byTab.all)
+    expect(byTab.published).toBe(6)
+    expect(byTab.draft).toBe(1)
     expect(byTab.frozen).toBe(1)
     expect(byTab.archived).toBe(1)
   })
 
   it('puts each tab only the rows its predicate admits', async () => {
-    const [active, noCover, frozen, archived] = await Promise.all([
-      repo.getEventsList(new Pagination(1, 100), { tab: 'active' }, scope),
-      repo.getEventsList(new Pagination(1, 100), { tab: 'no_cover' }, scope),
+    const [published, draft, frozen, archived] = await Promise.all([
+      repo.getEventsList(new Pagination(1, 100), { tab: 'published' }, scope),
+      repo.getEventsList(new Pagination(1, 100), { tab: 'draft' }, scope),
       repo.getEventsList(new Pagination(1, 100), { tab: 'frozen' }, scope),
       repo.getEventsList(new Pagination(1, 100), { tab: 'archived' }, scope),
     ])
 
-    expect(active.items.every((item) => !item.isArchived)).toBe(true)
-    expect(noCover.items.map((item) => item.name)).toEqual(['Sin portada'])
+    expect(published.items.every((item) => !item.isArchived && item.publishedAt !== null)).toBe(
+      true,
+    )
+    expect(published.items.map((item) => item.name)).not.toContain('Borrador')
+    expect(draft.items.map((item) => item.name)).toEqual(['Borrador'])
+    expect(draft.items[0].publishedAt).toBeNull()
     expect(frozen.items.map((item) => item.name)).toEqual(['Congelado con portada'])
     expect(archived.items.map((item) => item.name)).toEqual(['Archivado'])
     expect(archived.items[0].alert).toBe('archived')
@@ -439,10 +448,11 @@ describe('EventReadRepository events list SQL', () => {
     expect(row.alert).toBeNull()
   })
 
-  it('flags an event with no cover before anything else that is not archival', async () => {
-    const row = await find('Sin portada')
-    expect(row.alert).toBe('no_cover')
-    expect(isVisible({ ...row, hasCover: row.coverImageSlug !== null })).toBe(false)
+  it('flags a draft before anything else that is not archival, even with a cover', async () => {
+    const row = await find('Borrador')
+    expect(row.alert).toBe('draft')
+    expect(row.coverImageSlug).not.toBeNull()
+    expect(isVisible({ ...row, isPublished: row.publishedAt !== null })).toBe(false)
   })
 
   it('flags an event with a cover and no photos as empty', async () => {
@@ -473,19 +483,19 @@ describe('EventReadRepository events list SQL', () => {
 
       expect(stats.totalEvents).toBe(8)
       expect(stats.activeEvents).toBe(7)
-      expect(stats.visibleEvents).toBe(6)
+      expect(stats.publishedEvents).toBe(6)
       expect(stats.tabs).toEqual({
         all: 8,
-        active: 7,
-        no_cover: 1,
+        published: 6,
+        draft: 1,
         frozen: 1,
         archived: 1,
       })
     })
 
-    it('keeps a frozen event with a cover counted as visible — freezing never hides it from buyers', async () => {
+    it('keeps a frozen event with a cover counted as published — freezing never hides it from buyers', async () => {
       const activeOnly = await repo.getEventsStats({ search: 'Congelado con portada' }, scope)
-      expect(activeOnly.visibleEvents).toBe(1)
+      expect(activeOnly.publishedEvents).toBe(1)
       expect(activeOnly.activeEvents).toBe(1)
     })
 
@@ -531,8 +541,8 @@ describe('EventReadRepository events list SQL', () => {
       expect(stats.revenue).toBe('0.00')
       expect(stats.tabs).toEqual({
         all: 0,
-        active: 0,
-        no_cover: 0,
+        published: 0,
+        draft: 0,
         frozen: 0,
         archived: 0,
       })

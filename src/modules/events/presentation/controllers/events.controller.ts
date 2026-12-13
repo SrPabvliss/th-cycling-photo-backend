@@ -5,10 +5,12 @@ import {
   CreateEventCommand,
   CreateEventDto,
   DeleteEventCommand,
+  PublishEventCommand,
   RestoreEventCommand,
   SetEventFreezeCommand,
   toConfigurationSelection,
   UnassignOperatorCommand,
+  UnpublishEventCommand,
   UpdateEventCommand,
   UpdateEventConfigurationCommand,
   UpdateEventConfigurationDto,
@@ -247,6 +249,45 @@ export class EventsController {
   @ApiEnvelopeErrorResponse({ status: 422, description: 'Event is already archived' })
   async archive(@Param('id') id: string, @CurrentUser() user: ICurrentUser) {
     const command = new ArchiveEventCommand(id, user.userId)
+    return this.commandBus.execute(command)
+  }
+
+  @RequirePermission('event.update')
+  @AllowedWhenFrozen()
+  @Patch(':id/publish')
+  @SuccessMessage('success.UPDATED', { entity: 'entities.event' })
+  @ApiOperation({ summary: 'Publish a draft event' })
+  @ApiParam({ name: 'id', description: 'Event UUID', format: 'uuid' })
+  @ApiEnvelopeResponse({
+    status: 200,
+    description: 'Event published successfully',
+    type: EntityIdProjection,
+  })
+  @ApiEnvelopeErrorResponse({ status: 404, description: 'Event not found' })
+  @ApiEnvelopeErrorResponse({
+    status: 422,
+    description: 'Event is already published or has no cover image',
+  })
+  async publish(@Param('id') id: string, @CurrentUser() user: ICurrentUser) {
+    const command = new PublishEventCommand(id, user.userId)
+    return this.commandBus.execute(command)
+  }
+
+  @RequirePermission('event.update')
+  @AllowedWhenFrozen()
+  @Patch(':id/unpublish')
+  @SuccessMessage('success.UPDATED', { entity: 'entities.event' })
+  @ApiOperation({ summary: 'Return a published event to draft' })
+  @ApiParam({ name: 'id', description: 'Event UUID', format: 'uuid' })
+  @ApiEnvelopeResponse({
+    status: 200,
+    description: 'Event unpublished successfully',
+    type: EntityIdProjection,
+  })
+  @ApiEnvelopeErrorResponse({ status: 404, description: 'Event not found' })
+  @ApiEnvelopeErrorResponse({ status: 422, description: 'Event is not published' })
+  async unpublish(@Param('id') id: string, @CurrentUser() user: ICurrentUser) {
+    const command = new UnpublishEventCommand(id, user.userId)
     return this.commandBus.execute(command)
   }
 

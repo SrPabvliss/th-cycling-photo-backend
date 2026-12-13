@@ -13,7 +13,7 @@ describe('GetEventsStatsHandler', () => {
   const stats: EventsStatsProjection = {
     totalEvents: 8,
     activeEvents: 7,
-    visibleEvents: 6,
+    publishedEvents: 6,
     photosOnline: 8,
     pendingReview: 5,
     eventsPendingReview: 3,
@@ -21,7 +21,7 @@ describe('GetEventsStatsHandler', () => {
     revenue: '16.75',
     orders: 5,
     unpaidOrders: 0,
-    tabs: { all: 8, active: 7, no_cover: 1, frozen: 1, archived: 1 },
+    tabs: { all: 8, published: 6, draft: 1, frozen: 1, archived: 1 },
   }
 
   beforeEach(() => {

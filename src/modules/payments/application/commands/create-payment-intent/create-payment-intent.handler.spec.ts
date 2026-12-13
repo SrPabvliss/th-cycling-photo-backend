@@ -110,9 +110,11 @@ function buildHandler({
     getOrThrow: jest.fn().mockReturnValue('platform-token'),
   }
   const scheduler = { schedule: jest.fn() }
+  const eventReadRepo = { findPublicEventIds: jest.fn((ids: string[]) => Promise.resolve(ids)) }
   const handler = new CreatePaymentIntentHandler(
     contextRepo as never,
     new PaymentReceiverResolver(payoutRepo as never, eventPayoutRepo as never, {} as never),
+    eventReadRepo as never,
     transactionRepo as never,
     registry as never,
     new PaymentAmountCalculator(),
@@ -172,9 +174,11 @@ describe('CreatePaymentIntentHandler', () => {
       getOrThrow: jest.fn().mockReturnValue('platform-token'),
     }
     scheduler = { schedule: jest.fn() }
+    const eventReadRepo = { findPublicEventIds: jest.fn((ids: string[]) => Promise.resolve(ids)) }
     handler = new CreatePaymentIntentHandler(
       contextRepo as never,
       new PaymentReceiverResolver(payoutRepo as never, eventPayoutRepo as never, {} as never),
+      eventReadRepo as never,
       transactionRepo as never,
       registry as never,
       new PaymentAmountCalculator(),

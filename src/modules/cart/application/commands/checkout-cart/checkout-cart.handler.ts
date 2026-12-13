@@ -72,6 +72,8 @@ export class CheckoutCartHandler implements ICommandHandler<CheckoutCartCommand>
     const onSale = new Set(await this.eventReadRepo.findPublicEventIds(checkoutEventIds))
     const offSale = checkoutEventIds.find((eventId) => !onSale.has(eventId))
     if (offSale) {
+      // The photos leave the cart; the buyer is told right here, so the notice is born seen.
+      await this.cartWriteRepo.retireItemsOfEvents(cart.id, [offSale], true)
       throw AppException.businessRule('cart.event_not_available', false, { eventId: offSale })
     }
 
