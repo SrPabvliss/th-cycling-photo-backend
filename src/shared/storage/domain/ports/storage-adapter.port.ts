@@ -58,6 +58,9 @@ export interface IStorageAdapter {
   /** Reads a stored object back into memory. */
   download(key: string): Promise<Buffer>
 
+  /** Reads a stored object back into memory, or returns `null` when no object has that key. Any other failure throws, so a storage outage is never read as "absent". */
+  downloadIfExists(key: string): Promise<Buffer | null>
+
   /** Generates a presigned URL for direct browser upload to storage. */
   getPresignedUrl(params: PresignedUrlParams): Promise<PresignedUrlResult>
 

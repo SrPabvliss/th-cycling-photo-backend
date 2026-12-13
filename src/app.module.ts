@@ -32,6 +32,7 @@ import { PhotoCategoriesModule } from './modules/photo-categories/photo-categori
 import { PhotosModule } from './modules/photos/photos.module'
 import { PreviewsModule } from './modules/previews/previews.module'
 import { PricingModule } from './modules/pricing/pricing.module'
+import { RecapsModule } from './modules/recaps/recaps.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 import { UsersModule } from './modules/users/users.module'
 import { AiPipelineModule } from './shared/ai-pipeline/ai-pipeline.module'
@@ -39,6 +40,7 @@ import { AuthorizationModule } from './shared/authorization/authorization.module
 import { PermissionGuard } from './shared/authorization/infrastructure/guards/permission.guard'
 import { CloudflareModule } from './shared/cloudflare/cloudflare.module'
 import { CryptoModule } from './shared/crypto'
+import { FeatureFlagsModule } from './shared/feature-flags'
 import { RequestIdMiddleware } from './shared/http/middleware/request-id.middleware'
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module'
 import { PaymentGatewaysModule } from './shared/payment-gateways'
@@ -97,6 +99,7 @@ import { YupanaModule } from './shared/yupana/yupana.module'
     AiPipelineModule,
     YupanaModule,
     RikuchiyModule,
+    FeatureFlagsModule,
     CartModule,
     ClassificationsModule,
     ContractsModule,
@@ -115,6 +118,7 @@ import { YupanaModule } from './shared/yupana/yupana.module'
     PhotoCategoriesModule,
     PhotosModule,
     PreviewsModule,
+    RecapsModule,
     TenantsModule,
     UsersModule,
     BillingModule,

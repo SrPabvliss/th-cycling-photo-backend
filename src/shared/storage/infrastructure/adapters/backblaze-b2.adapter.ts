@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
@@ -45,7 +46,7 @@ export class BackblazeB2Adapter implements IStorageAdapter {
     })
   }
 
-  /** Uploads a file to Backblaze B2 and returns the storage key and public URL. */
+  /** Reads a stored object back into memory. */
   async download(key: string): Promise<Buffer> {
     try {
       const response = await this.client.send(
@@ -59,6 +60,23 @@ export class BackblazeB2Adapter implements IStorageAdapter {
     }
   }
 
+  /** Reads a stored object back into memory; `null` only when the key does not exist. */
+  async downloadIfExists(key: string): Promise<Buffer | null> {
+    try {
+      const response = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucketName, Key: key }),
+      )
+      if (!response.Body) throw new Error(`Empty body for ${key}`)
+      return Buffer.from(await response.Body.transformToByteArray())
+    } catch (error) {
+      if (error instanceof NoSuchKey || (error as { name?: string }).name === 'NoSuchKey')
+        return null
+      this.logger.error(`Failed to download file: ${key}`, error)
+      throw AppException.externalService('BackblazeB2', error as Error)
+    }
+  }
+
+  /** Uploads a file to Backblaze B2 and returns the storage key and public URL. */
   async upload(params: UploadParams): Promise<UploadResult> {
     try {
       await this.client.send(

@@ -2,7 +2,7 @@ export const NEAR_QUOTA_PERCENT = 85
 
 export type EventAlert =
   | 'archived'
-  | 'no_cover'
+  | 'draft'
   | 'quota_exhausted'
   | 'frozen'
   | 'empty'
@@ -11,7 +11,7 @@ export type EventAlert =
 
 export interface EventFacts {
   isArchived: boolean
-  hasCover: boolean
+  isPublished: boolean
   isFrozen: boolean
   photoCount: number
   photosUploaded: number
@@ -19,7 +19,7 @@ export interface EventFacts {
 }
 
 export function isVisible(e: EventFacts): boolean {
-  return !e.isArchived && e.hasCover
+  return !e.isArchived && e.isPublished
 }
 
 export function isQuotaExhausted(e: EventFacts): boolean {
@@ -42,7 +42,7 @@ export function quotaRemaining(e: EventFacts): number | null {
 
 export function resolveEventAlert(e: EventFacts): EventAlert {
   if (e.isArchived) return 'archived'
-  if (!e.hasCover) return 'no_cover'
+  if (!e.isPublished) return 'draft'
   if (isQuotaExhausted(e)) return 'quota_exhausted'
   if (e.isFrozen) return 'frozen'
   if (e.photoCount === 0) return 'empty'

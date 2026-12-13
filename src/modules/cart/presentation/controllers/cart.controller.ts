@@ -4,19 +4,35 @@ import {
   AddToCartDto,
   CheckoutCartCommand,
   CheckoutCartDto,
+  MarkRemovalNoticeSeenCommand,
+  MarkRemovalNoticeSeenDto,
   MergeCartCommand,
   MergeCartDto,
   RemoveFromCartCommand,
+  RetireUnavailableCartItemsCommand,
 } from '@cart/application/commands'
 import type { CartViewProjection } from '@cart/application/projections'
 import {
+  CartRemovalNoticeProjection,
   CartSummaryProjection,
   CartViewEventGroupProjection,
   CheckoutResultProjection,
   MergeResultProjection,
 } from '@cart/application/projections'
-import { GetCartQuery } from '@cart/application/queries'
-import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common'
+import { GetCartQuery, GetCartRemovalNoticesQuery } from '@cart/application/queries'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { CurrentUser, type ICurrentUser, Public } from '@shared/auth'
@@ -61,8 +77,53 @@ export class CartController {
     @Query('sessionId') sessionId?: string,
   ): Promise<CartViewProjection> {
     const user = CartController.sessionOf(req)
+    await this.commandBus.execute(
+      new RetireUnavailableCartItemsCommand(user?.userId ?? null, sessionId ?? null),
+    )
     const query = new GetCartQuery(user?.userId ?? null, sessionId ?? null)
     return this.queryBus.execute(query)
+  }
+
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('removal-notices')
+  @SuccessMessage('success.FETCHED', { entity: 'entities.cart' })
+  @ApiOperation({ summary: 'Photos that left the cart because their event left public sale' })
+  @ApiQuery({ name: 'sessionId', required: false, description: 'Session ID for anonymous carts' })
+  @ApiEnvelopeResponse({
+    status: 200,
+    description: 'One notice per event with retired photos not yet acknowledged',
+    type: CartRemovalNoticeProjection,
+    isArray: true,
+  })
+  @ApiEnvelopeErrorResponse({ status: 401, description: 'Authorization header sent but not valid' })
+  async getRemovalNotices(
+    @Req() req: Request,
+    @Query('sessionId') sessionId?: string,
+  ): Promise<CartRemovalNoticeProjection[]> {
+    const user = CartController.sessionOf(req)
+    await this.commandBus.execute(
+      new RetireUnavailableCartItemsCommand(user?.userId ?? null, sessionId ?? null),
+    )
+    return this.queryBus.execute(
+      new GetCartRemovalNoticesQuery(user?.userId ?? null, sessionId ?? null),
+    )
+  }
+
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  @Post('removal-notices/seen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Mark the removal notice of an event as seen (idempotent)' })
+  @ApiEnvelopeErrorResponse({ status: 401, description: 'Authorization header sent but not valid' })
+  async markRemovalNoticeSeen(
+    @Req() req: Request,
+    @Body() dto: MarkRemovalNoticeSeenDto,
+  ): Promise<void> {
+    const user = CartController.sessionOf(req)
+    await this.commandBus.execute(
+      new MarkRemovalNoticeSeenCommand(dto.eventId, user?.userId ?? null, dto.sessionId ?? null),
+    )
   }
 
   @Public()

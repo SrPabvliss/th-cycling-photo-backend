@@ -1,3 +1,4 @@
+import { OptionalJwtAuthGuard } from '@auth/infrastructure/guards/optional-jwt-auth.guard'
 import {
   Body,
   Controller,
@@ -10,6 +11,8 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
@@ -23,6 +26,7 @@ import {
 } from '@shared/authorization/presentation/decorators/freeze-policy.decorator'
 import { RequirePermission } from '@shared/authorization/presentation/decorators/require-permission.decorator'
 import { ApiEnvelopeErrorResponse, ApiEnvelopeResponse, SuccessMessage } from '@shared/http'
+import type { Request } from 'express'
 import {
   AssignCategoryToEventCommand,
   AssignCategoryToEventDto,
@@ -83,6 +87,7 @@ export class PhotoCategoriesController {
 
   @SkipThrottle()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('events/:eventId/photo-categories')
   @SuccessMessage('success.LIST')
   @ApiOperation({ summary: 'List photo categories assigned to an event' })
@@ -93,8 +98,10 @@ export class PhotoCategoriesController {
     type: PhotoCategoryProjection,
     isArray: true,
   })
-  async getByEvent(@Param('eventId') eventId: string) {
-    return this.queryBus.execute(new GetPhotoCategoriesQuery(eventId))
+  @ApiEnvelopeErrorResponse({ status: 401, description: 'Authorization header sent but not valid' })
+  async getByEvent(@Req() req: Request, @Param('eventId') eventId: string) {
+    const user = (req as Request & { user?: ICurrentUser }).user ?? null
+    return this.queryBus.execute(new GetPhotoCategoriesQuery(eventId, user?.userId ?? null))
   }
 
   @RequirePermission('photo_category.event.assign')

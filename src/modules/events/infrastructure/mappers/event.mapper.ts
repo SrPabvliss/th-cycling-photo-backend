@@ -31,6 +31,7 @@ export const eventListSelectConfig = {
   canton: { select: { name: true } },
   status: true,
   is_frozen: true,
+  published_at: true,
   _count: { select: { photos: true } },
   assets: {
     select: coverImageAssetSelectConfig,
@@ -153,6 +154,7 @@ export function toPersistence(entity: Event): Prisma.EventUncheckedCreateInput {
     contract_id: entity.contractId,
     is_frozen: entity.isFrozen,
     frozen_at: entity.frozenAt,
+    published_at: entity.publishedAt,
     created_at: entity.audit.createdAt,
     updated_at: entity.audit.updatedAt,
     deleted_at: entity.audit.deletedAt,
@@ -188,6 +190,7 @@ export function toEntity(record: PrismaEvent): Event {
     createdById: record.created_by_id,
     updatedById: record.updated_by_id,
     contractId: record.contract_id,
+    publishedAt: record.published_at,
   })
 }
 
@@ -238,7 +241,7 @@ export function toListProjection(
   const coverUrl = coverUrlOf(record.assets, cdn, 'cover-sm')
   const facts: EventFacts = {
     isArchived: record.deleted_at !== null,
-    hasCover: coverSlug !== null,
+    isPublished: record.published_at !== null,
     isFrozen: record.is_frozen,
     photoCount: record._count.photos,
     photosUploaded: record.photos_uploaded,
@@ -273,6 +276,7 @@ export function toListProjection(
     soldPhotoCount: aggregate.soldPhotoCount,
     lastUploadAt: aggregate.lastUploadAt,
     isArchived: facts.isArchived,
+    publishedAt: record.published_at,
     alert: resolveEventAlert(facts),
   }
 }
@@ -301,6 +305,7 @@ export function toDetailProjection(
     photoQuota: record.photo_quota,
     photosUploaded: record.photos_uploaded,
     isFrozen: record.is_frozen,
+    publishedAt: record.published_at,
     classifiedCount: 0,
     categorizedCount: 0,
     totalFileSize: 0,

@@ -47,6 +47,9 @@ export class DeleteEventAssetHandler implements ICommandHandler<DeleteEventAsset
     if (!event) throw AppException.notFound('Event', command.eventId)
     await this.authz.assert(command.userId, 'event_asset.delete', event.id)
     await this.freeze.assertNotFrozen(command.eventId)
+    if (command.assetType === 'cover_image' && event.isPublished) {
+      throw AppException.businessRule('event.cover_required_while_published')
+    }
 
     const asset = await this.readRepo.findByEventAndType(command.eventId, command.assetType)
     if (!asset) throw AppException.notFound('EventAsset', command.assetType)

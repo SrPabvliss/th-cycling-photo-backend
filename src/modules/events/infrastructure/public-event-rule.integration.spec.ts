@@ -24,7 +24,7 @@ type Status = (typeof STATUSES)[number]
 /**
  * One rule decides whether an event is public: the `where` every public query filters by and the
  * predicate used once an event is already loaded (the buyer's orders). Both are checked here
- * against every combination of status, cover and deletion, on a real Postgres.
+ * against every combination of status, cover, deletion and publication, on a real Postgres.
  */
 describe('public event rule', () => {
   let module: TestingModule
@@ -69,53 +69,57 @@ describe('public event rule', () => {
     for (const status of STATUSES) {
       for (const cover of [true, false]) {
         for (const deleted of [false, true]) {
-          const key = `${status}-${cover ? 'cover' : 'nocover'}-${deleted ? 'deleted' : 'live'}`
-          const event = await prisma.event.create({
-            data: {
-              name: `${runId} ${key}`,
-              slug: `${runId}-${key}`,
-              start_date: new Date('2026-06-01'),
-              end_date: new Date('2026-06-01'),
-              tenant_id: tenantId,
-              event_type_id: eventTypeId,
-              status: status as Status,
-              deleted_at: deleted ? new Date() : null,
-            },
-          })
-          if (cover) {
+          for (const published of [true, false]) {
+            const key = `${status}-${cover ? 'cover' : 'nocover'}-${deleted ? 'deleted' : 'live'}-${published ? 'published' : 'draft'}`
+            const event = await prisma.event.create({
+              data: {
+                name: `${runId} ${key}`,
+                slug: `${runId}-${key}`,
+                start_date: new Date('2026-06-01'),
+                end_date: new Date('2026-06-01'),
+                tenant_id: tenantId,
+                event_type_id: eventTypeId,
+                status: status as Status,
+                deleted_at: deleted ? new Date() : null,
+                published_at: published ? new Date() : null,
+              },
+            })
+            if (cover) {
+              await prisma.eventAsset.create({
+                data: {
+                  event_id: event.id,
+                  asset_type: 'cover_image',
+                  storage_key: `cover/${runId}/${key}`,
+                  public_slug: `c${randomUUID().slice(0, 20)}`,
+                },
+              })
+            }
+            // Covers are what is counted: another asset type never makes an event public.
             await prisma.eventAsset.create({
               data: {
                 event_id: event.id,
-                asset_type: 'cover_image',
-                storage_key: `cover/${runId}/${key}`,
-                public_slug: `c${randomUUID().slice(0, 20)}`,
+                asset_type: 'event_logo',
+                storage_key: `logo/${runId}/${key}`,
+                public_slug: `l${randomUUID().slice(0, 20)}`,
               },
             })
+            await prisma.photo.create({
+              data: {
+                event_id: event.id,
+                filename: `${key}.jpg`,
+                storage_key: `photos/${runId}/${key}`,
+                public_slug: randomUUID().slice(0, 20),
+                file_size: BigInt(1000),
+              },
+            })
+            events.push({
+              key,
+              id: event.id,
+              slug: event.slug,
+              public:
+                (status === 'active' || status === 'completed') && cover && !deleted && published,
+            })
           }
-          // Covers are what is counted: another asset type never makes an event public.
-          await prisma.eventAsset.create({
-            data: {
-              event_id: event.id,
-              asset_type: 'event_logo',
-              storage_key: `logo/${runId}/${key}`,
-              public_slug: `l${randomUUID().slice(0, 20)}`,
-            },
-          })
-          await prisma.photo.create({
-            data: {
-              event_id: event.id,
-              filename: `${key}.jpg`,
-              storage_key: `photos/${runId}/${key}`,
-              public_slug: randomUUID().slice(0, 20),
-              file_size: BigInt(1000),
-            },
-          })
-          events.push({
-            key,
-            id: event.id,
-            slug: event.slug,
-            public: (status === 'active' || status === 'completed') && cover && !deleted,
-          })
         }
       }
     }
@@ -134,7 +138,7 @@ describe('public event rule', () => {
     if (module) await module.close()
   })
 
-  it('makes public exactly the active or completed events with a cover that are not deleted', async () => {
+  it('makes public exactly the active or completed events with a cover that are published and not deleted', async () => {
     const listed = await prisma.event.findMany({
       where: { ...PUBLICLY_LISTED_EVENT, id: { in: events.map((event) => event.id) } },
       select: { id: true },
@@ -167,7 +171,10 @@ describe('public event rule', () => {
     const filters = await repo.getPublicEventFilters({ ...NO_FILTERS, search: runId })
 
     expect(page.items.map((item) => item.slug).sort()).toEqual(
-      [byKey('active-cover-live').slug, byKey('completed-cover-live').slug].sort(),
+      [
+        byKey('active-cover-live-published').slug,
+        byKey('completed-cover-live-published').slug,
+      ].sort(),
     )
     expect(filters.eventTypes.find((type) => type.id === eventTypeId)?.count).toBe(2)
   })
@@ -175,12 +182,18 @@ describe('public event rule', () => {
   it('opens the detail of a completed event and keeps hidden ones closed', async () => {
     const detail = async (key: string) => (await repo.getPublicEventDetail(byKey(key).slug))?.slug
 
-    expect(await detail('completed-cover-live')).toBe(byKey('completed-cover-live').slug)
-    expect(await detail('active-cover-live')).toBe(byKey('active-cover-live').slug)
-    expect(await detail('archived-cover-live')).toBeUndefined()
-    expect(await detail('frozen-cover-live')).toBeUndefined()
-    expect(await detail('completed-nocover-live')).toBeUndefined()
-    expect(await detail('completed-cover-deleted')).toBeUndefined()
+    expect(await detail('completed-cover-live-published')).toBe(
+      byKey('completed-cover-live-published').slug,
+    )
+    expect(await detail('active-cover-live-published')).toBe(
+      byKey('active-cover-live-published').slug,
+    )
+    expect(await detail('archived-cover-live-published')).toBeUndefined()
+    expect(await detail('frozen-cover-live-published')).toBeUndefined()
+    expect(await detail('completed-nocover-live-published')).toBeUndefined()
+    expect(await detail('completed-cover-live-draft')).toBeUndefined()
+    expect(await detail('active-cover-live-draft')).toBeUndefined()
+    expect(await detail('completed-cover-deleted-published')).toBeUndefined()
   })
 
   it('finds the gallery of every public event by its slug, and of no other', async () => {
@@ -206,7 +219,7 @@ describe('public event rule', () => {
   })
 
   it('serves the photos of a completed event', async () => {
-    const event = await repo.findPublicEventBySlug(byKey('completed-cover-live').slug)
+    const event = await repo.findPublicEventBySlug(byKey('completed-cover-live-published').slug)
     if (!event) throw new Error('completed event not found')
 
     const photos = await repo.getPublicPhotos(event.id, new Pagination(1, 10), {

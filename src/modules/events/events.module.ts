@@ -2,9 +2,11 @@ import { ArchiveEventHandler } from '@events/application/commands/archive-event/
 import { AssignOperatorHandler } from '@events/application/commands/assign-operator/assign-operator.handler'
 import { CreateEventHandler } from '@events/application/commands/create-event/create-event.handler'
 import { DeleteEventHandler } from '@events/application/commands/delete-event/delete-event.handler'
+import { PublishEventHandler } from '@events/application/commands/publish-event/publish-event.handler'
 import { RestoreEventHandler } from '@events/application/commands/restore-event/restore-event.handler'
 import { SetEventFreezeHandler } from '@events/application/commands/set-event-freeze/set-event-freeze.handler'
 import { UnassignOperatorHandler } from '@events/application/commands/unassign-operator/unassign-operator.handler'
+import { UnpublishEventHandler } from '@events/application/commands/unpublish-event/unpublish-event.handler'
 import { UpdateEventHandler } from '@events/application/commands/update-event/update-event.handler'
 import { UpdateEventConfigurationHandler } from '@events/application/commands/update-event-configuration/update-event-configuration.handler'
 import { UpdateEventPhotoQuotaHandler } from '@events/application/commands/update-event-photo-quota/update-event-photo-quota.handler'
@@ -41,6 +43,8 @@ import { PhotosModule } from '../photos/photos.module'
 
 const CommandHandlers = [
   ArchiveEventHandler,
+  PublishEventHandler,
+  UnpublishEventHandler,
   AssignOperatorHandler,
   CreateEventHandler,
   DeleteEventHandler,

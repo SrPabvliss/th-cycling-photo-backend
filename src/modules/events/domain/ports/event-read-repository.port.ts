@@ -69,13 +69,14 @@ export interface IEventReadRepository {
       section: 'matched' | 'no_bib' | null
     },
   ): Promise<PaginatedResult<PublicPhotoProjection>>
-  existsActiveEvent(eventId: string): Promise<{ id: string; name: string } | null>
   existsActiveEventBySlug(slug: string): Promise<{ id: string; name: string } | null>
   /** The event behind a public gallery, under the same rule as the public listing; else null. */
   findPublicEventBySlug(slug: string): Promise<{ id: string; name: string } | null>
   /** Which of `eventIds` are on public sale, under the public listing's rule. */
   findPublicEventIds(eventIds: string[]): Promise<string[]>
   isFrozen(eventId: string): Promise<boolean>
+  /** Whether the event has a cover image, the requirement to publish it. */
+  hasCoverImage(eventId: string): Promise<boolean>
 }
 
 export const EVENT_READ_REPOSITORY = Symbol('EVENT_READ_REPOSITORY')

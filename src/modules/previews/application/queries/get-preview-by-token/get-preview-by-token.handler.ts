@@ -1,3 +1,4 @@
+import { EVENT_READ_REPOSITORY, type IEventReadRepository } from '@events/domain/ports'
 import { HttpStatus, Inject } from '@nestjs/common'
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs'
 import type { PreviewDataProjection } from '@previews/application/projections'
@@ -17,12 +18,18 @@ export class GetPreviewByTokenHandler implements IQueryHandler<GetPreviewByToken
   constructor(
     @Inject(PREVIEW_LINK_READ_REPOSITORY) private readonly readRepo: IPreviewLinkReadRepository,
     @Inject(PREVIEW_LINK_WRITE_REPOSITORY) private readonly writeRepo: IPreviewLinkWriteRepository,
+    @Inject(EVENT_READ_REPOSITORY) private readonly eventReadRepo: IEventReadRepository,
     private readonly cdn: CdnUrlBuilder,
   ) {}
 
   async execute(query: GetPreviewByTokenQuery): Promise<PreviewDataProjection> {
     const previewLink = await this.readRepo.findByToken(query.token)
     if (!previewLink) throw AppException.notFound('entities.preview_link', query.token)
+
+    // A preview never sells an event that is not public (draft, no cover, cancelled, deleted).
+    if ((await this.eventReadRepo.findPublicEventIds([previewLink.eventId])).length === 0) {
+      throw AppException.businessRule('order.preview_not_available')
+    }
 
     // Taken by an order that is no longer alive (cancelled, abandoned card draft): it serves again.
     const freed =

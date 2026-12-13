@@ -55,7 +55,6 @@ describe('GeneratePresignedUrlHandler', () => {
       getPublicEventFilters: jest.fn(),
       getPublicEventDetail: jest.fn(),
       getPublicPhotos: jest.fn(),
-      existsActiveEvent: jest.fn(),
       existsActiveEventBySlug: jest.fn(),
       findPublicEventBySlug: jest.fn(),
       findPublicEventIds: jest.fn(),
@@ -65,6 +64,7 @@ describe('GeneratePresignedUrlHandler', () => {
       getAllAssignedEventIds: jest.fn().mockResolvedValue([]),
       getEventBriefsByIds: jest.fn(),
       isFrozen: jest.fn(),
+      hasCoverImage: jest.fn(),
       getEventsStats: jest.fn(),
     } as jest.Mocked<IEventReadRepository>
 

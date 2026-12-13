@@ -21,7 +21,7 @@ describe('GetEventsListHandler', () => {
     } as unknown as jest.Mocked<IAuthorizationService>
     const handler = new GetEventsListHandler(readRepo, photoRepo, authz)
 
-    const filters = { tab: 'active' } as const
+    const filters = { tab: 'published' } as const
     await handler.execute(new GetEventsListQuery(new Pagination(1, 20), filters, 'u1'))
 
     expect(authz.resolveEventScope).toHaveBeenCalledWith('u1', 'event.read')

@@ -39,7 +39,7 @@ describe('A completed event stays visible and purchasable (e2e)', () => {
     eventIds.push(id)
     const event = await prisma.event.update({
       where: { id },
-      data: { status },
+      data: { status, published_at: new Date() },
       select: { id: true, slug: true, name: true },
     })
     await prisma.eventAsset.create({
