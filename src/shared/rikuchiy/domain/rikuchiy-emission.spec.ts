@@ -89,6 +89,14 @@ describe('RikuchiyEmission', () => {
     expect(payload.consent).toEqual({ givenAt: '2026-11-03T15:00:00.000Z', ip: '190.1.1.1' })
   })
 
+  it('maps a foreign identification to SRI code 08 and sends the number as stored', () => {
+    const foreign = source({
+      billing: { ...source().billing!, idType: 'foreign_id', idNumber: '12.345.678-K' },
+    })
+
+    expect(payloadOf(foreign).buyer).toMatchObject({ idType: '08', idNumber: '12.345.678-K' })
+  })
+
   it('maps RUC and passport to their SRI codes', () => {
     const ruc = source({
       billing: { ...source().billing!, idType: 'ruc', idNumber: '1790012345001' },

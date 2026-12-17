@@ -1,3 +1,4 @@
+import { AuthModule } from '@auth/auth.module'
 import { Module } from '@nestjs/common'
 import { CqrsModule } from '@nestjs/cqrs'
 import { GetMyRecapHandler } from '@recaps/application/queries/get-my-recap'
@@ -11,7 +12,7 @@ const QueryHandlers = [GetMyRecapHandler, GetMyRecapAvailabilityHandler]
  * bucket; this module only reads a person's list of files and signs links to them.
  */
 @Module({
-  imports: [CqrsModule],
+  imports: [CqrsModule, AuthModule],
   controllers: [MyRecapsController],
   providers: [...QueryHandlers],
 })

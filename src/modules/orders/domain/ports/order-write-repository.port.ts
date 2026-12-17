@@ -12,7 +12,7 @@ export type OrderSnapData = {
   snapCantonId: number | null
   snapCategoryName: string | null
   snapBillingAccountId: string | null
-  snapBillingIdType: 'ruc' | 'national_id' | 'passport' | null
+  snapBillingIdType: 'ruc' | 'national_id' | 'passport' | 'foreign_id' | null
   snapBillingIdNumber: string | null
   snapBillingLegalName: string | null
   snapBillingEmail: string | null

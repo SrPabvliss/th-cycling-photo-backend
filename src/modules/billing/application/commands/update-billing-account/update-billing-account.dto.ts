@@ -19,7 +19,8 @@ export class UpdateBillingAccountDto {
   idType?: BillingIdTypeValue
 
   @ApiPropertyOptional({
-    description: 'Cédula, RUC or passport number. Must be sent together with idType',
+    description:
+      'Cédula, RUC, passport or foreign identification number. Must be sent together with idType',
     example: '1710034065',
   })
   @ValidateIf(sendsIdentification)

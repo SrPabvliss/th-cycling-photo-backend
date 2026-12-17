@@ -1,12 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
+import { IsMobilePhone, NormalizeMobilePhone } from '@shared/http/decorators/mobile-phone.decorator'
 import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 
 export class UpdateUserPhoneDto {
   @ApiPropertyOptional({ description: 'Phone number', example: '+593999123456' })
-  @IsString()
+  @NormalizeMobilePhone()
   @IsOptional()
-  @MinLength(7)
-  @MaxLength(20)
+  @IsMobilePhone()
   phoneNumber?: string
 
   @ApiPropertyOptional({ description: 'Label (e.g. Personal, Work)', example: 'Personal' })

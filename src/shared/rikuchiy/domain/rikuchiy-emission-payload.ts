@@ -1,11 +1,12 @@
-export type SriIdType = '04' | '05' | '06'
+export type SriIdType = '04' | '05' | '06' | '08'
 
-export type InvoiceIdType = 'ruc' | 'national_id' | 'passport'
+export type InvoiceIdType = 'ruc' | 'national_id' | 'passport' | 'foreign_id'
 
 export const SRI_ID_TYPE: Record<InvoiceIdType, SriIdType> = {
   ruc: '04',
   national_id: '05',
   passport: '06',
+  foreign_id: '08',
 }
 
 export interface RikuchiyNamedValue {
