@@ -5,6 +5,7 @@ const ID_NUMBER_PATTERNS: Record<BillingIdTypeValue, RegExp> = {
   [BillingIdType.NATIONAL_ID]: /^\d{10}$/,
   [BillingIdType.RUC]: /^\d{13}$/,
   [BillingIdType.PASSPORT]: /^[A-Z0-9]{1,20}$/,
+  [BillingIdType.FOREIGN_ID]: /^(?=.*[A-Z0-9])[A-Z0-9.-]{1,20}$/,
 }
 
 const MAX_TEXT_LENGTH = 300
@@ -122,7 +123,11 @@ export class BillingAccount {
 
   private static normalizeIdNumber(idType: BillingIdTypeValue, raw: string): string {
     const value =
-      idType === BillingIdType.PASSPORT ? raw.replace(/[\s-]/g, '').toUpperCase() : raw.trim()
+      idType === BillingIdType.PASSPORT
+        ? raw.replace(/[\s-]/g, '').toUpperCase()
+        : idType === BillingIdType.FOREIGN_ID
+          ? raw.replace(/\s/g, '').toUpperCase()
+          : raw.trim()
     if (!ID_NUMBER_PATTERNS[idType].test(value)) {
       throw AppException.businessRule('billing.identification_malformed')
     }
