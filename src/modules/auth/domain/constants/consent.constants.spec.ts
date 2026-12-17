@@ -1,4 +1,9 @@
-import { CONSENT_TYPE, POLICY_VERSIONS, REQUIRED_CONSENT_TYPES } from './consent.constants'
+import {
+  CONSENT_TYPE,
+  POLICY_VERSIONS,
+  REQUIRED_CONSENT_TYPES,
+  REVOCABLE_CONSENT_TYPES,
+} from './consent.constants'
 
 describe('consent.constants', () => {
   it('keeps the buyer policy version independent of the tenant one', () => {
@@ -16,5 +21,10 @@ describe('consent.constants', () => {
 
   it('does not ask every user for the electronic invoice consent at login', () => {
     expect(REQUIRED_CONSENT_TYPES).not.toContain(CONSENT_TYPE.ELECTRONIC_INVOICE)
+  })
+
+  it('keeps the community experience consent optional and revocable', () => {
+    expect(REQUIRED_CONSENT_TYPES).not.toContain(CONSENT_TYPE.COMMUNITY_EXPERIENCE)
+    expect(REVOCABLE_CONSENT_TYPES).toContain(CONSENT_TYPE.COMMUNITY_EXPERIENCE)
   })
 })
