@@ -309,6 +309,25 @@ describe('GetMeHandler — pendingPrompts', () => {
     expect(minor.pendingPrompts).not.toContain(PROMPT_KEY.COMMUNITY_EMAILS)
   })
 
+  it('tells apart the community experience consent from the community emails one', async () => {
+    consentRepo.findActive.mockImplementation(async (_userId, type) =>
+      type === CONSENT_TYPE.COMMUNITY_EXPERIENCE ? { acceptedAt: new Date(), ip: null } : null,
+    )
+
+    const me = await handler.execute(query)
+
+    expect(me.communityExperience).toBe(true)
+    expect(me.communityEmails).toBe(false)
+  })
+
+  it('reads the community experience consent as not accepted when it cannot be read', async () => {
+    consentRepo.findActive.mockRejectedValue(new Error('db down'))
+
+    const me = await handler.execute(query)
+
+    expect(me.communityExperience).toBe(false)
+  })
+
   it('keeps /auth/me working with an empty list when the prompt repository fails', async () => {
     promptSnoozeRepo.lastSnoozedAt.mockRejectedValue(new Error('table unavailable'))
 

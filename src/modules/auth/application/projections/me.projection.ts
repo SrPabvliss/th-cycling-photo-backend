@@ -19,6 +19,8 @@ export class MeProjection {
   communityEmailsAvailable: boolean
   /** Whether the user has community emails (birthday, Christmas, New Year) activated */
   communityEmails?: boolean
+  /** Whether the user accepted the community experience consent (recap, raffles, own analysis) */
+  communityExperience?: boolean
   /** Consent types still pending for the current policy version */
   pendingConsents?: string[]
   /** Prompt keys pending, already ordered by priority and filtered by cooldowns */

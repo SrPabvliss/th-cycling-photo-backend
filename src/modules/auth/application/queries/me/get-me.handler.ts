@@ -10,6 +10,7 @@ import { AppException } from '@shared/domain'
 import { FEATURE_FLAGS, type IFeatureFlags } from '@shared/feature-flags'
 import {
   CONSENT_TYPE,
+  type ConsentType,
   POLICY_VERSIONS,
   REQUIRED_CONSENT_TYPES,
 } from '../../../domain/constants/consent.constants'
@@ -55,7 +56,11 @@ export class GetMeHandler implements IQueryHandler<GetMeQuery> {
     if (!me.role) me.role = query.role
 
     me.pendingConsents = await this.findPendingConsents(query.userId)
-    me.communityEmails = await this.hasCommunityEmails(query.userId)
+    me.communityEmails = await this.hasActiveConsent(query.userId, CONSENT_TYPE.COMMUNITY_EMAILS)
+    me.communityExperience = await this.hasActiveConsent(
+      query.userId,
+      CONSENT_TYPE.COMMUNITY_EXPERIENCE,
+    )
 
     const p = await this.permissionRepo.load(query.userId)
     const effective = new Set<string>()
@@ -99,12 +104,13 @@ export class GetMeHandler implements IQueryHandler<GetMeQuery> {
     return result
   }
 
-  private async hasCommunityEmails(userId: string): Promise<boolean> {
+  /** A failed read counts as not accepted: the person is asked again, never let through. */
+  private async hasActiveConsent(userId: string, type: ConsentType): Promise<boolean> {
     try {
-      return (await this.consentRepo.findActive(userId, CONSENT_TYPE.COMMUNITY_EMAILS)) !== null
+      return (await this.consentRepo.findActive(userId, type)) !== null
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      this.logger.error(`Failed to read the community emails consent for ${userId}: ${message}`)
+      this.logger.error(`Failed to read the ${type} consent for ${userId}: ${message}`)
       return false
     }
   }
