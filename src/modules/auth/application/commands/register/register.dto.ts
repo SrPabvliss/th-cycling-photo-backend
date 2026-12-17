@@ -1,5 +1,6 @@
 import { Gender } from '@generated/prisma/client'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsMobilePhone, NormalizeMobilePhone } from '@shared/http/decorators/mobile-phone.decorator'
 import { NormalizeEmail } from '@shared/http/decorators/normalize-email.decorator'
 import {
   Equals,
@@ -10,7 +11,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -46,10 +46,8 @@ export class RegisterDto {
   lastName: string
 
   @ApiProperty({ description: 'Phone number with country code', example: '+593991234567' })
-  @IsString()
-  @MinLength(8)
-  @MaxLength(20)
-  @Matches(/^\+/, { message: 'phoneNumber must start with +' })
+  @NormalizeMobilePhone()
+  @IsMobilePhone()
   phoneNumber: string
 
   @ApiProperty({ description: 'Country ID', example: 1 })
