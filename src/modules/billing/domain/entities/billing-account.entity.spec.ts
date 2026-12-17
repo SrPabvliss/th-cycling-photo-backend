@@ -30,7 +30,22 @@ describe('BillingAccount', () => {
     expect(account.idNumber).toBe('AB12345')
   })
 
+  it.each([
+    ['12.345.678-k', '12.345.678-K'],
+    [' 1020304050 ', '1020304050'],
+    ['12345678 z', '12345678Z'],
+    ['AB123456789012345678', 'AB123456789012345678'],
+  ])('keeps a foreign identification %s as written, without spaces and in uppercase', (raw, kept) => {
+    expect(create({ idType: BillingIdType.FOREIGN_ID, idNumber: raw }).idNumber).toBe(kept)
+  })
+
   it.each<[BillingIdTypeValue, string]>([
+    [BillingIdType.FOREIGN_ID, ''],
+    [BillingIdType.FOREIGN_ID, 'A'.repeat(21)],
+    [BillingIdType.FOREIGN_ID, 'ÑANDÚ1'],
+    [BillingIdType.FOREIGN_ID, '12/345'],
+    [BillingIdType.FOREIGN_ID, '-'],
+    [BillingIdType.FOREIGN_ID, '.-.'],
     [BillingIdType.NATIONAL_ID, '171003406'],
     [BillingIdType.NATIONAL_ID, '17100340651'],
     [BillingIdType.RUC, '1710034065'],

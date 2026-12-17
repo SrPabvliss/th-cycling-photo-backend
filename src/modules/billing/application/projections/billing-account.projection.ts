@@ -3,7 +3,7 @@ import type { BillingIdTypeValue } from '../../domain/value-objects/billing-id-t
 export class BillingAccountProjection {
   /** Billing account UUID */
   id: string
-  /** Identification type: ruc, national_id or passport */
+  /** Identification type: ruc, national_id, passport or foreign_id */
   idType: BillingIdTypeValue
   /** Identification number */
   idNumber: string

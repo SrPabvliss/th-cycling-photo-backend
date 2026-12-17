@@ -171,6 +171,50 @@ describe('Billing accounts — edit (e2e)', () => {
     expect(await accountsOf(owner)).toHaveLength(before)
   })
 
+  it('saves a foreign identification as written and asks the SRI check for type 08', async () => {
+    rikuchiyStub.validateIdentification.mockResolvedValue({ valid: true, reason: null })
+
+    const res = await request(app.getHttpServer())
+      .post(base)
+      .set(as(owner))
+      .send({
+        idType: 'foreign_id',
+        idNumber: '12.345.678-k',
+        legalName: 'Ana Gómez',
+        email: 'ana@correo.com',
+      })
+      .expect(201)
+
+    expect(rikuchiyStub.validateIdentification).toHaveBeenCalledWith('08', '12.345.678-K')
+    const saved = (await accountsOf(owner)).find((account) => account.id === res.body.data.id)
+    expect(saved).toMatchObject({ idType: 'foreign_id', idNumber: '12.345.678-K' })
+  })
+
+  it('saves a foreign identification that would fail as an Ecuadorian cédula when the SRI check cannot answer', async () => {
+    rikuchiyStub.validateIdentification.mockResolvedValue(null)
+
+    await request(app.getHttpServer())
+      .post(base)
+      .set(as(owner))
+      .send({
+        idType: 'foreign_id',
+        idNumber: '1700000002',
+        legalName: 'Carlos Restrepo',
+        email: 'carlos@correo.com',
+      })
+      .expect(201)
+  })
+
+  it('answers 422 to a foreign identification with characters a document never has', async () => {
+    const res = await request(app.getHttpServer())
+      .post(base)
+      .set(as(owner))
+      .send({ idType: 'foreign_id', idNumber: '12/345', legalName: 'No', email: 'no@correo.com' })
+      .expect(422)
+
+    expect(res.body.error.messageKey).toBe('billing.identification_malformed')
+  })
+
   it('answers 404 to someone else trying to edit the account, and leaves it untouched', async () => {
     await request(app.getHttpServer())
       .patch(`${base}/${accountId}`)

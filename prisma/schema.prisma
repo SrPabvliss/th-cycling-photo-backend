@@ -931,6 +931,7 @@ enum BillingIdType {
   ruc
   national_id
   passport
+  foreign_id
 
   @@map("billing_id_type")
 }
