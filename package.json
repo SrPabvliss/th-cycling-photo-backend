@@ -71,6 +71,7 @@
     "handlebars": "^4.7.9",
     "html-to-text": "^10.0.0",
     "ioredis": "^5.9.2",
+    "libphonenumber-js": "^1.13.19",
     "nanoid": "^3.3.11",
     "nestjs-i18n": "^10.6.0",
     "nodemailer": "^9.0.4",

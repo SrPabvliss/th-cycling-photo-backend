@@ -45,6 +45,13 @@ describe('My recap: only its owner gets signed links (e2e)', () => {
     const call = request(app.getHttpServer()).get(`/api/v1${path}`)
     return user ? call.set('Authorization', `Bearer ${user.token}`) : call
   }
+  const post = (path: string, user: TestAuthUser, body: Record<string, unknown>) =>
+    request(app.getHttpServer())
+      .post(`/api/v1${path}`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send(body)
+  const accept = (user: TestAuthUser) =>
+    post('/auth/consents', user, { types: ['community_experience'] }).expect(204)
   const own = (user: TestAuthUser, file: string) => `recaps/2026/u/${user.userId}/${file}`
   const store = (user: TestAuthUser, manifest: Record<string, unknown>) =>
     objects.set(own(user, 'manifest.json'), Buffer.from(JSON.stringify(manifest)))
@@ -89,6 +96,8 @@ describe('My recap: only its owner gets signed links (e2e)', () => {
 
     ana = await createAuthenticatedUser(db(), moduleFixture.get(JwtService), 'customer')
     beto = await createAuthenticatedUser(db(), moduleFixture.get(JwtService), 'customer')
+    await accept(ana)
+    await accept(beto)
   })
 
   afterAll(async () => {
@@ -195,6 +204,7 @@ describe('My recap: only its owner gets signed links (e2e)', () => {
   it('502 (not 404, not available=false) when storage fails', async () => {
     const carla = await createAuthenticatedUser(db(), app.get(JwtService), 'customer')
     try {
+      await accept(carla)
       storage.down = true
       await get('/recaps/2026/me', carla).expect(502)
       await get('/recaps/2026/me/availability', carla).expect(502)
@@ -210,6 +220,50 @@ describe('My recap: only its owner gets signed links (e2e)', () => {
     await get('/recaps/abcd/me', ana).expect(404)
     const res = await get('/recaps/2025/me/availability', ana).expect(200)
     expect(res.body.data).toEqual({ available: false })
+  })
+
+  it('403 and no links until the person accepts the community experience consent', async () => {
+    const elsa = await createAuthenticatedUser(db(), app.get(JwtService), 'customer')
+    try {
+      store(elsa, purchaseManifest(elsa))
+
+      const before = await get('/auth/me', elsa).expect(200)
+      expect(before.body.data.communityExperience).toBe(false)
+      const refused = await get('/recaps/2026/me', elsa).expect(403)
+      expect(JSON.stringify(refused.body)).not.toContain('signed.test')
+      // The entry still shows: the permission is asked on opening, not before.
+      const entry = await get('/recaps/2026/me/availability', elsa).expect(200)
+      expect(entry.body.data).toEqual({ available: true })
+
+      await accept(elsa)
+      const after = await get('/auth/me', elsa).expect(200)
+      expect(after.body.data.communityExperience).toBe(true)
+      await get('/recaps/2026/me', elsa).expect(200)
+
+      await post('/auth/consents/revoke', elsa, { types: ['community_experience'] }).expect(204)
+      await get('/recaps/2026/me', elsa).expect(403)
+
+      await accept(elsa)
+      await get('/recaps/2026/me', elsa).expect(200)
+      const rows = await prisma.userConsent.findMany({
+        where: { user_id: elsa.userId, type: 'community_experience' },
+      })
+      expect(rows).toHaveLength(1)
+      expect(rows[0].revoked_at).toBeNull()
+    } finally {
+      await prisma.userRole.deleteMany({ where: { user_id: elsa.userId } })
+      await prisma.user.deleteMany({ where: { id: elsa.userId } })
+    }
+  })
+
+  it('404, not 403, for a person with no recap who has not accepted either', async () => {
+    const fede = await createAuthenticatedUser(db(), app.get(JwtService), 'customer')
+    try {
+      await get('/recaps/2026/me', fede).expect(404)
+    } finally {
+      await prisma.userRole.deleteMany({ where: { user_id: fede.userId } })
+      await prisma.user.deleteMany({ where: { id: fede.userId } })
+    }
   })
 
   it('availability is true once the manifest exists', async () => {

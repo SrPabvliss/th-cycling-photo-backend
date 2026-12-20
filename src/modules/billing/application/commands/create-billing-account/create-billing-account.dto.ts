@@ -14,7 +14,10 @@ export class CreateBillingAccountDto {
   @IsIn(Object.values(BillingIdType))
   idType: BillingIdTypeValue
 
-  @ApiProperty({ description: 'Cédula, RUC or passport number', example: '1710034065' })
+  @ApiProperty({
+    description: 'Cédula, RUC, passport or foreign identification number',
+    example: '1710034065',
+  })
   @IsString()
   @MaxLength(30)
   idNumber: string

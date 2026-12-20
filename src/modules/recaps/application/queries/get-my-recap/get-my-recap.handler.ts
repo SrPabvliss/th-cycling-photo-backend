@@ -1,3 +1,5 @@
+import { CONSENT_TYPE } from '@auth/domain/constants/consent.constants'
+import { CONSENT_REPOSITORY, type IConsentRepository } from '@auth/domain/ports'
 import { Inject } from '@nestjs/common'
 import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs'
 import { parseRecapManifest, RECAP_YEARS, recapManifestKey } from '@recaps/domain/recap-manifest'
@@ -20,6 +22,7 @@ export class GetMyRecapHandler implements IQueryHandler<GetMyRecapQuery> {
     @Inject(STORAGE_ADAPTER) private readonly storage: IStorageAdapter,
     @Inject(FEATURE_FLAGS) private readonly featureFlags: IFeatureFlags,
     @Inject(PERMISSION_REPOSITORY) private readonly permissionRepo: IPermissionRepository,
+    @Inject(CONSENT_REPOSITORY) private readonly consentRepo: IConsentRepository,
   ) {}
 
   async execute(query: GetMyRecapQuery): Promise<MyRecapProjection> {
@@ -37,6 +40,14 @@ export class GetMyRecapHandler implements IQueryHandler<GetMyRecapQuery> {
 
     const stored = await this.storage.downloadIfExists(recapManifestKey(query.year, query.userId))
     if (!stored) throw notFound()
+
+    // The recap is built from the person's profile, races and photos: it opens only once they
+    // have said yes to that use. Asked after the 404 so "no recap" never reads as "accept first".
+    const consent = await this.consentRepo.findActive(
+      query.userId,
+      CONSENT_TYPE.COMMUNITY_EXPERIENCE,
+    )
+    if (!consent) throw AppException.forbidden('recap.consent_required')
 
     let raw: unknown
     try {
