@@ -180,7 +180,9 @@ export class AuthController {
     res.clearCookie(REFRESH_COOKIE_NAME, this.cookieOptions)
   }
 
-  @Throttle({ short: { limit: 3, ttl: 900000 } })
+  // Per connection, and phones on mobile data share one: each account still waits 60 seconds
+  // between emails (see the handler).
+  @Throttle({ short: { limit: 20, ttl: 900000 } })
   @Public()
   @Post('forgot-password')
   @HttpCode(202)
@@ -192,7 +194,12 @@ export class AuthController {
   })
   async forgotPassword(@Body() dto: RequestPasswordResetDto, @Req() req: Request) {
     await this.commandBus.execute(
-      new RequestPasswordResetCommand(dto.email, req.ip ?? null, req.headers['user-agent'] ?? null),
+      new RequestPasswordResetCommand(
+        dto.email,
+        req.ip ?? null,
+        req.headers['user-agent'] ?? null,
+        dto.redirect ?? null,
+      ),
     )
   }
 

@@ -38,7 +38,8 @@
       "@billing/*": ["src/modules/billing/*"],
       "@pricing/*": ["src/modules/pricing/*"],
       "@payments/*": ["src/modules/payments/*"],
-      "@tenants/*": ["src/modules/tenants/*"]
+      "@tenants/*": ["src/modules/tenants/*"],
+      "@whatsapp/*": ["src/modules/whatsapp/*"]
     },
     "incremental": true,
     "skipLibCheck": true,

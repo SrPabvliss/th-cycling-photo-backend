@@ -120,6 +120,19 @@ describe('Password reset (e2e)', () => {
       .expect(422)
   })
 
+  it('should refuse a destination outside the site', async () => {
+    for (const redirect of ['//otro.com', 'https://otro.com', '/\\otro.com', '/a#t=x', 'recap']) {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: 'nobody@test.com', redirect })
+        .expect((res) => expect([400, 422]).toContain(res.status))
+    }
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'nobody@test.com', redirect: '/recap/2026' })
+      .expect(202)
+  })
+
   it('should reject the same token a second time', async () => {
     const resetJob = enqueued.find((job) => job.template === 'password-reset')
     const token = resetJob?.vars.resetUrl.split('#t=')[1]
