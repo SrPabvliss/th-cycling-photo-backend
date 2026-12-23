@@ -74,6 +74,22 @@ describe('RequestPasswordResetHandler', () => {
     expect(job.vars.firstName).toBe('Pablo')
   })
 
+  it('should bring back where the person was going, before the token', async () => {
+    authUserRepo.findForPasswordReset.mockResolvedValue({
+      id: 'user-1',
+      firstName: 'Pablo',
+      isActive: true,
+    })
+
+    await handler.execute(
+      new RequestPasswordResetCommand('user@test.com', '1.2.3.4', 'jest', '/recap/2026'),
+    )
+
+    expect(mailService.enqueue.mock.calls[0][0].vars.resetUrl).toBe(
+      'https://titantv.com.ec/reset-password?redirect=%2Frecap%2F2026#t=token-id.secret',
+    )
+  })
+
   it('should stay silent for an unknown email', async () => {
     authUserRepo.findForPasswordReset.mockResolvedValue(null)
 
