@@ -37,6 +37,7 @@ const moduleNameMapper = {
   '^@pricing/(.*)$': '<rootDir>/modules/pricing/$1',
   '^@payments/(.*)$': '<rootDir>/modules/payments/$1',
   '^@tenants/(.*)$': '<rootDir>/modules/tenants/$1',
+  '^@whatsapp/(.*)$': '<rootDir>/modules/whatsapp/$1',
   '^(\\.{1,2}/.*)\\.js$': '$1',
 }
 

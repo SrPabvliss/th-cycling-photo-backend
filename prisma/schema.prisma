@@ -292,6 +292,7 @@ model User {
   billing_accounts         BillingAccount[]
   prompt_snoozes           UserPromptSnooze[]
   community_email_sends    CommunityEmailSend[]
+  whatsapp_sends           WhatsappSend[]
 
   events_created            Event[]               @relation("EventCreatedBy")
   events_updated            Event[]               @relation("EventUpdatedBy")
@@ -907,6 +908,37 @@ model CommunityEmailSend {
 
   @@unique([user_id, campaign])
   @@map("community_email_sends")
+}
+
+/// One WhatsApp campaign message to one person. The row is written BEFORE the message leaves, so a
+/// run that dies halfway never writes to anyone twice: neither the person nor the phone may repeat
+/// within a campaign.
+model WhatsappSend {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  campaign     String   @db.VarChar(40)
+  phone        String   @db.VarChar(20)
+  /// `sending`, `accepted`, `sent`, `delivered`, `read` or `failed`. Accepted is not delivered.
+  status       String   @db.VarChar(20)
+  message_id   String?  @unique @db.VarChar(255)
+  error_code   Int?
+  error_detail String?  @db.VarChar(300)
+  created_at   DateTime @default(now()) @db.Timestamptz
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, campaign])
+  @@unique([campaign, phone])
+  @@map("whatsapp_sends")
+}
+
+/// Phones that answered BAJA: no campaign writes to them again.
+model WhatsappOptOut {
+  phone      String   @id @db.VarChar(20)
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  @@map("whatsapp_opt_outs")
 }
 
 model UserConsent {

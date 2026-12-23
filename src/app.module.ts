@@ -35,6 +35,7 @@ import { PricingModule } from './modules/pricing/pricing.module'
 import { RecapsModule } from './modules/recaps/recaps.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 import { UsersModule } from './modules/users/users.module'
+import { WhatsappModule } from './modules/whatsapp/whatsapp.module'
 import { AiPipelineModule } from './shared/ai-pipeline/ai-pipeline.module'
 import { AuthorizationModule } from './shared/authorization/authorization.module'
 import { PermissionGuard } from './shared/authorization/infrastructure/guards/permission.guard'
@@ -119,6 +120,7 @@ import { YupanaModule } from './shared/yupana/yupana.module'
     PhotosModule,
     PreviewsModule,
     RecapsModule,
+    WhatsappModule,
     TenantsModule,
     UsersModule,
     BillingModule,
