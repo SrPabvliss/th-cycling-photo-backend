@@ -12,7 +12,10 @@ import {
 } from './shared/http/swagger/swagger-i18n.transformer'
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule)
+  const app = await NestFactory.create(AppModule, {
+    // The WhatsApp webhook is signed over the exact bytes Meta sent.
+    rawBody: true,
+  })
   const configService = app.get(ConfigService)
   const reflector = app.get(Reflector)
   const logger = new Logger('Bootstrap')

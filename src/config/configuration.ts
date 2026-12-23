@@ -17,6 +17,8 @@ export default () => {
 
   const { RIKUCHIY_BASE_URL, RIKUCHIY_SERVICE_KEY, RIKUCHIY_TIMEOUT_MS } = process.env
 
+  const { WHATSAPP_APP_SECRET, WHATSAPP_WEBHOOK_VERIFY_TOKEN } = process.env
+
   const { GROWTHBOOK_CLIENT_KEY, GROWTHBOOK_API_HOST } = process.env
 
   const {
@@ -164,6 +166,11 @@ export default () => {
       /** Read-only SDK key of this environment's GrowthBook connection. Empty: every flag is off. */
       growthbookClientKey: GROWTHBOOK_CLIENT_KEY || '',
       growthbookApiHost: GROWTHBOOK_API_HOST || 'https://cdn.growthbook.io',
+    },
+    whatsapp: {
+      /** Both empty: the webhook answers 403 to everyone. */
+      appSecret: WHATSAPP_APP_SECRET || '',
+      webhookVerifyToken: WHATSAPP_WEBHOOK_VERIFY_TOKEN || '',
     },
     payphone: {
       environment: PAYPHONE_ENVIRONMENT,

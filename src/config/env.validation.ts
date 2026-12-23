@@ -236,6 +236,15 @@ export class EnvironmentVariables {
   @IsString()
   GROWTHBOOK_API_HOST?: string
 
+  // WhatsApp Cloud API webhook
+  @IsOptional()
+  @IsString()
+  WHATSAPP_APP_SECRET?: string
+
+  @IsOptional()
+  @IsString()
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN?: string
+
   // Payphone
   @IsEnum(['test', 'production'])
   PAYPHONE_ENVIRONMENT: string

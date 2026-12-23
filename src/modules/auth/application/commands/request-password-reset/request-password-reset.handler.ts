@@ -53,13 +53,16 @@ export class RequestPasswordResetHandler implements ICommandHandler<RequestPassw
       userAgent: command.userAgent,
     })
 
+    // The token stays in the fragment, which never reaches a server; the destination is no secret.
+    const destination = command.redirect ? `?redirect=${encodeURIComponent(command.redirect)}` : ''
+
     await this.mailService.enqueue({
       to: command.email,
       subject: `Restablece tu contraseña — vence en ${this.ttlMinutes} minutos`,
       template: 'password-reset',
       vars: {
         firstName: user.firstName ?? FALLBACK_NAME,
-        resetUrl: `${this.webBaseUrl}/reset-password#t=${token}`,
+        resetUrl: `${this.webBaseUrl}/reset-password${destination}#t=${token}`,
         ttlMinutes: String(this.ttlMinutes),
         logoUrl: `${this.webBaseUrl}/brand/logo-email.png`,
       },
