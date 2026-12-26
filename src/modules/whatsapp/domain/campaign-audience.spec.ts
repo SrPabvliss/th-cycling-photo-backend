@@ -1,4 +1,4 @@
-import { buildAudience } from './campaign-audience'
+import { buildAudience, buyersFirst } from './campaign-audience'
 
 const none = () => ({
   optedOut: new Set<string>(),
@@ -54,5 +54,29 @@ describe('buildAudience', () => {
       us: 'united_states',
       nameless: 'no_name',
     })
+  })
+})
+
+describe('buyersFirst', () => {
+  const account = (id: string, hasPurchase: boolean, orders: number) => ({
+    id,
+    hasPurchase,
+    orders,
+  })
+
+  it('puts people with a purchase before everyone else, whatever their number of orders', () => {
+    const ordered = buyersFirst([
+      account('three-unpaid', false, 3),
+      account('one-paid', true, 1),
+      account('none', false, 0),
+      account('two-paid', true, 2),
+    ])
+    expect(ordered.map((a) => a.id)).toEqual(['two-paid', 'one-paid', 'three-unpaid', 'none'])
+  })
+
+  it('keeps the given order between equals and leaves the list it was given alone', () => {
+    const given = [account('older', true, 1), account('newer', true, 1), account('top', true, 4)]
+    expect(buyersFirst(given).map((a) => a.id)).toEqual(['top', 'older', 'newer'])
+    expect(given.map((a) => a.id)).toEqual(['older', 'newer', 'top'])
   })
 })

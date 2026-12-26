@@ -16,7 +16,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { config } from 'dotenv'
 import { PrismaClient } from '../../../generated/prisma/client'
 import { recapManifestKey } from '../../recaps/domain/recap-manifest'
-import { buildAudience } from '../domain/campaign-audience'
+import { buildAudience, buyersFirst } from '../domain/campaign-audience'
 import { runCampaign } from '../domain/run-campaign'
 import { PrismaCampaignLedger } from './campaign-ledger'
 import { WhatsappCloudClient } from './whatsapp-cloud.client'
@@ -114,16 +114,24 @@ async function main(): Promise<void> {
         first_name: true,
         phones: { where: { is_primary: true }, select: { phone_number: true } },
         _count: { select: { orders_placed: true } },
+        // The recap's own rule for "has photos": an order delivered or gifted before the year closed.
+        orders_placed: {
+          where: { status: { in: ['delivered', 'gifted'] }, created_at: { lt: YEAR_CLOSED_AT } },
+          select: { id: true },
+          take: 1,
+        },
       },
       orderBy: { created_at: 'asc' },
     })
-    // Of the accounts that share a phone, the one with more orders is the one in use.
-    users.sort((a, b) => b._count.orders_placed - a._count.orders_placed)
-    const everyone = users.map((user) => ({
-      userId: user.id,
-      firstName: user.first_name,
-      phone: user.phones[0]?.phone_number ?? null,
-    }))
+    const everyone = buyersFirst(
+      users.map((user) => ({
+        userId: user.id,
+        firstName: user.first_name,
+        phone: user.phones[0]?.phone_number ?? null,
+        hasPurchase: user.orders_placed.length > 0,
+        orders: user._count.orders_placed,
+      })),
+    )
     const candidates = await withRecap(everyone)
 
     const ledger = new PrismaCampaignLedger(prisma, campaign, values['retry-refused'])
@@ -143,7 +151,11 @@ async function main(): Promise<void> {
       'Recipients by country:',
       countBy(recipients, (item) => item.country),
     )
-    console.log(`Would write to: ${recipients.length}`)
+    const buyers = new Set(everyone.filter((p) => p.hasPurchase).map((p) => p.userId))
+    const lastBuyer = recipients.findLastIndex((r) => buyers.has(r.userId)) + 1
+    console.log(
+      `Would write to: ${recipients.length} | with photos of their own: ${recipients.filter((r) => buyers.has(r.userId)).length}, all within the first ${lastBuyer}`,
+    )
 
     if (!values.send) {
       console.log('Count only. Nothing was sent.')
