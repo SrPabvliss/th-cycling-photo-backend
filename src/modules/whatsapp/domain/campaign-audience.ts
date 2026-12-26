@@ -34,6 +34,17 @@ function greetingName(firstName: string | null): string | null {
 }
 
 /**
+ * The order a campaign writes in: people whose recap carries their own photos first, then by orders
+ * placed. A sending limit that cuts the run short then leaves out the ones with the least to see, and
+ * of the accounts that share a phone the buyer keeps it.
+ */
+export function buyersFirst<T extends { hasPurchase: boolean; orders: number }>(people: T[]): T[] {
+  return [...people].sort(
+    (a, b) => Number(b.hasPurchase) - Number(a.hasPurchase) || b.orders - a.orders,
+  )
+}
+
+/**
  * Who a campaign writes to, and why each of the others is left out. Of the accounts that share a
  * phone only the first of the list gets the message, so callers order it by who should win.
  */
