@@ -1,0 +1,23 @@
+{
+  "frozen": "The raffle already started live; it can no longer be changed",
+  "closed": "This raffle is closed",
+  "prize_has_winner": "This prize already has a winner",
+  "result_pending": "Continue or void the round on screen first",
+  "mode_mismatch": "The screen changed mode; reload and try again",
+  "round_already_voided": "This round was already voided",
+  "pool_empty": "No tickets left on the wheel",
+  "invalid_period": "The period end is before its start",
+  "events_required": "Choose at least one event",
+  "unknown_event": "One of the chosen events does not exist",
+  "invalid_photo_key": "The prize photo was not uploaded here",
+  "prize_without_winner": "This prize has no winner yet",
+  "duplicate_prize": "A prize appears twice",
+  "invalid_response_rules": "Check the time to reply and the alternates",
+  "response_time_running": "The time to reply is still running",
+  "no_response_deadline": "This raffle has no deadline to reply: the prize stays with its winner",
+  "alternates_full": "This prize already has all its alternates",
+  "no_alternates": "This raffle does not use alternates",
+  "not_holder": "That person no longer holds the prize",
+  "already_responded": "They already replied",
+  "round_released": "That round already passed to someone else"
+}

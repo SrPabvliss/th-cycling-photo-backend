@@ -49,6 +49,8 @@ export interface PresignedDownloadParams {
   filename?: string
   /** URL expiration time in seconds (default: 3600). */
   expiresIn?: number
+  /** Moment the signature is dated (default: now). A fixed date makes repeated calls return the same URL. */
+  signingDate?: Date
 }
 
 export interface IStorageAdapter {

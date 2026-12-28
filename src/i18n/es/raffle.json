@@ -1,0 +1,23 @@
+{
+  "frozen": "El sorteo ya empezó en vivo; ya no se puede cambiar",
+  "closed": "El sorteo está cerrado",
+  "prize_has_winner": "Este premio ya tiene ganador",
+  "result_pending": "Primero sigue o anula la vuelta en pantalla",
+  "mode_mismatch": "La pantalla cambió de modo; vuelve a cargar e intenta otra vez",
+  "round_already_voided": "Esta vuelta ya está anulada",
+  "pool_empty": "No quedan tickets en la ruleta",
+  "invalid_period": "El periodo termina antes de empezar",
+  "events_required": "Elige al menos un evento",
+  "unknown_event": "Uno de los eventos elegidos no existe",
+  "invalid_photo_key": "La foto del premio no se subió aquí",
+  "prize_without_winner": "Este premio todavía no tiene ganador",
+  "duplicate_prize": "Un premio aparece dos veces",
+  "invalid_response_rules": "Revisa el tiempo para responder y los suplentes",
+  "response_time_running": "Todavía corre el tiempo para responder",
+  "no_response_deadline": "Este sorteo no tiene plazo de respuesta: el premio queda con quien ganó",
+  "alternates_full": "Este premio ya tiene todos sus suplentes",
+  "no_alternates": "Este sorteo no usa suplentes",
+  "not_holder": "Esa persona ya no tiene el premio",
+  "already_responded": "Ya respondió",
+  "round_released": "Esa vuelta ya se pasó a otra persona"
+}
