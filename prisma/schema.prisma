@@ -453,6 +453,7 @@ model Event {
   cart_items        CartItem[]
   permission_grants UserPermissionGrant[]
   payout_methods    EventPayoutMethod[]
+  raffle_events     RaffleEvent[]
 
   contract_id String?         @db.Uuid
   contract    TenantContract? @relation(fields: [contract_id], references: [id], onDelete: SetNull)
@@ -519,6 +520,7 @@ model Photo {
   preview_link_photos PreviewLinkPhoto[]
   order_items         OrderItem[]
   cart_items          CartItem[]
+  raffle_rounds       RaffleRound[]
 
   @@index([event_id, filename])
   @@index([event_id])
@@ -1470,4 +1472,214 @@ model OrderTaxDocument {
 
   @@index([order_id])
   @@map("order_tax_documents")
+}
+
+// ─── Raffles ────────────────────────────────────────────────────────────────
+
+enum RaffleTicketMode {
+  per_person
+  per_order
+  per_photo
+
+  @@map("raffle_ticket_mode")
+}
+
+enum RaffleRoundMode {
+  rehearsal
+  live
+
+  @@map("raffle_round_mode")
+}
+
+enum RaffleRoundKind {
+  elimination
+  prize
+  alternate
+
+  @@map("raffle_round_kind")
+}
+
+/// How long a winner has to reply, and whether alternates are spun live.
+enum RaffleResponseWindow {
+  during_live
+  after_live
+  /// no deadline, no re-spin, no alternates: the organiser decides afterwards
+  manual
+
+  @@map("raffle_response_window")
+}
+
+enum RaffleReleaseReason {
+  no_response
+
+  @@map("raffle_release_reason")
+}
+
+enum RaffleVoidReason {
+  accidental
+  not_eligible
+  other
+
+  @@map("raffle_void_reason")
+}
+
+enum RafflePrizeStatus {
+  to_contact
+  contacted
+  confirmed
+  delivered
+  undeliverable
+
+  @@map("raffle_prize_status")
+}
+
+/// A live raffle among the people who bought photos. Its ticket list is computed from paid orders
+/// until the first live spin, then copied into `raffle_tickets` and never computed again.
+model Raffle {
+  id                   String               @id @default(uuid()) @db.Uuid
+  name                 String               @db.VarChar(120)
+  /// fecha y hora del directo
+  scheduled_at         DateTime             @db.Timestamptz
+  /// periodo inclusivo, día Ecuador
+  paid_from            DateTime             @db.Date
+  paid_to              DateTime             @db.Date
+  all_events           Boolean              @default(true)
+  include_gifted       Boolean              @default(false)
+  ticket_mode          RaffleTicketMode     @default(per_order)
+  response_window      RaffleResponseWindow @default(during_live)
+  /// minutes a holder has to reply: 1–180 during the live, 60–43 200 after it
+  response_minutes     Int                  @default(10)
+  /// 0 during the live; 1 or 2 after it, spun live right after each prize winner
+  alternates_per_prize Int                  @default(0)
+  /// {mode, prizeId, kind, showWinners, resultRoundId}
+  live_stage           Json?
+  /// último latido del control remoto
+  remote_seen_at       DateTime?            @db.Timestamptz
+  /// primer giro en vivo
+  frozen_at            DateTime?            @db.Timestamptz
+  closed_at            DateTime?            @db.Timestamptz
+  created_by_id        String               @db.Uuid
+  created_at           DateTime             @default(now()) @db.Timestamptz
+  updated_at           DateTime             @default(now()) @updatedAt @db.Timestamptz
+
+  events  RaffleEvent[]
+  prizes  RafflePrize[]
+  tickets RaffleTicket[]
+  rounds  RaffleRound[]
+
+  @@map("raffles")
+}
+
+/// The events a raffle draws from when `all_events` is false.
+model RaffleEvent {
+  raffle_id String @db.Uuid
+  event_id  String @db.Uuid
+
+  raffle Raffle @relation(fields: [raffle_id], references: [id], onDelete: Cascade)
+  event  Event  @relation(fields: [event_id], references: [id], onDelete: Restrict)
+
+  @@id([raffle_id, event_id])
+  @@index([event_id])
+  @@map("raffle_events")
+}
+
+model RafflePrize {
+  id         String            @id @default(uuid()) @db.Uuid
+  raffle_id  String            @db.Uuid
+  /// 1 is the first prize drawn
+  position   Int
+  name       String            @db.VarChar(120)
+  photo_url  String?           @db.VarChar(500)
+  photo_key  String?           @db.VarChar(300)
+  status     RafflePrizeStatus @default(to_contact)
+  created_at DateTime          @default(now()) @db.Timestamptz
+  updated_at DateTime          @default(now()) @updatedAt @db.Timestamptz
+
+  raffle Raffle            @relation(fields: [raffle_id], references: [id], onDelete: Cascade)
+  notes  RafflePrizeNote[]
+  rounds RaffleRound[]
+
+  @@unique([raffle_id, position])
+  @@map("raffle_prizes")
+}
+
+/// Follow-up of a prize after the raffle. A status change stores the new status value in `text`.
+model RafflePrizeNote {
+  id               String   @id @default(uuid()) @db.Uuid
+  prize_id         String   @db.Uuid
+  text             String   @db.VarChar(1000)
+  is_status_change Boolean  @default(false)
+  created_by_id    String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz
+
+  prize RafflePrize @relation(fields: [prize_id], references: [id], onDelete: Cascade)
+
+  @@index([prize_id, created_at])
+  @@map("raffle_prize_notes")
+}
+
+/// solo existe tras congelar: copy of the computed ticket list taken on the first live spin
+model RaffleTicket {
+  id           String   @id @default(uuid()) @db.Uuid
+  raffle_id    String   @db.Uuid
+  number       Int
+  order_id     String   @db.Uuid
+  user_id      String   @db.Uuid
+  event_id     String   @db.Uuid
+  /// set only in `per_photo` mode
+  photo_id     String?  @db.Uuid
+  first_name   String   @db.VarChar(100)
+  last_name    String   @db.VarChar(100)
+  place        String?  @db.VarChar(220)
+  event_name   String   @db.VarChar(200)
+  email        String?  @db.VarChar(255)
+  phone        String?  @db.VarChar(20)
+  /// `paid_at`, or `delivered_at ?? created_at` for a gifted order
+  effective_at DateTime @db.Timestamptz
+  is_gifted    Boolean  @default(false)
+
+  raffle Raffle @relation(fields: [raffle_id], references: [id], onDelete: Cascade)
+
+  @@unique([raffle_id, number])
+  @@index([raffle_id, user_id])
+  @@map("raffle_tickets")
+}
+
+model RaffleRound {
+  id             String               @id @default(uuid()) @db.Uuid
+  raffle_id      String               @db.Uuid
+  mode           RaffleRoundMode
+  /// 1-based within (raffle, mode)
+  seq            Int
+  kind           RaffleRoundKind
+  prize_id       String?              @db.Uuid
+  /// copia del ticket que salió (sirve en ensayo sin lista congelada)
+  ticket_number  Int
+  order_id       String               @db.Uuid
+  /// the photo that won: the ticket's own (`per_photo`) or one picked among those of the ticket
+  photo_id       String?              @db.Uuid
+  user_id        String               @db.Uuid
+  first_name     String               @db.VarChar(100)
+  last_name      String               @db.VarChar(100)
+  place          String?              @db.VarChar(220)
+  event_name     String               @db.VarChar(200)
+  voided_at      DateTime?            @db.Timestamptz
+  void_reason    RaffleVoidReason?
+  void_note      String?              @db.VarChar(500)
+  /// set on a prize round when spun, on an alternate round when it becomes the holder
+  deadline_at    DateTime?            @db.Timestamptz
+  responded_at   DateTime?            @db.Timestamptz
+  /// the holder did not reply and the prize went on (re-spin or next alternate)
+  released_at    DateTime?            @db.Timestamptz
+  release_reason RaffleReleaseReason?
+  created_by_id  String               @db.Uuid
+  created_at     DateTime             @default(now()) @db.Timestamptz
+
+  raffle Raffle       @relation(fields: [raffle_id], references: [id], onDelete: Cascade)
+  prize  RafflePrize? @relation(fields: [prize_id], references: [id], onDelete: SetNull)
+  photo  Photo?       @relation(fields: [photo_id], references: [id], onDelete: SetNull)
+
+  @@unique([raffle_id, mode, seq])
+  @@index([raffle_id, mode])
+  @@map("raffle_rounds")
 }

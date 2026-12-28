@@ -109,6 +109,9 @@ export const PERMISSIONS = {
   'contract.revoke': E(true, false, 'contracts'),
   // operating costs (yupana)
   'cost.read': E(true, false, 'costs'),
+  // raffles
+  'raffle.read': E(true, false, 'raffles'),
+  'raffle.manage': E(true, false, 'raffles'),
 } as const satisfies Record<string, PermissionMeta>
 
 export type PermissionKey = keyof typeof PERMISSIONS

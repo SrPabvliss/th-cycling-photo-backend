@@ -13,5 +13,9 @@
   "payphone_account": "f",
   "province": "f",
   "retouched_photo": "f",
-  "recap": "m"
+  "recap": "m",
+  "raffle": "m",
+  "raffle_prize": "m",
+  "raffle_round": "f",
+  "raffle_prize_note": "f"
 }

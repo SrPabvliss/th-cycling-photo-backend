@@ -28,6 +28,7 @@ const moduleNameMapper = {
   '^@users/(.*)$': '<rootDir>/modules/users/$1',
   '^@previews/(.*)$': '<rootDir>/modules/previews/$1',
   '^@recaps/(.*)$': '<rootDir>/modules/recaps/$1',
+  '^@raffles/(.*)$': '<rootDir>/modules/raffles/$1',
   '^@deliveries/(.*)$': '<rootDir>/modules/deliveries/$1',
   '^@orders/(.*)$': '<rootDir>/modules/orders/$1',
   '^@notifications/(.*)$': '<rootDir>/modules/notifications/$1',

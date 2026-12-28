@@ -23,6 +23,7 @@
     "^@previews/(.*)$": "<rootDir>/../src/modules/previews/$1",
     "^@recaps/(.*)$": "<rootDir>/../src/modules/recaps/$1",
     "^@whatsapp/(.*)$": "<rootDir>/../src/modules/whatsapp/$1",
+    "^@raffles/(.*)$": "<rootDir>/../src/modules/raffles/$1",
     "^@deliveries/(.*)$": "<rootDir>/../src/modules/deliveries/$1",
     "^@orders/(.*)$": "<rootDir>/../src/modules/orders/$1",
     "^@notifications/(.*)$": "<rootDir>/../src/modules/notifications/$1",

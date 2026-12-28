@@ -39,5 +39,9 @@
   "province": "Provincia",
   "retouched_photo": "Foto retocada",
   "cost": "Costo",
-  "recap": "Recap"
+  "recap": "Recap",
+  "raffle": "Sorteo",
+  "raffle_prize": "Premio",
+  "raffle_round": "Vuelta",
+  "raffle_prize_note": "Nota"
 }
