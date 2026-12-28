@@ -135,6 +135,7 @@ export class BackblazeB2Adapter implements IStorageAdapter {
 
       return await getSignedUrl(this.client, command, {
         expiresIn: params.expiresIn ?? 3600,
+        ...(params.signingDate && { signingDate: params.signingDate }),
       })
     } catch (error) {
       this.logger.error(`Failed to generate presigned download URL for: ${params.key}`, error)

@@ -32,6 +32,7 @@ import { PhotoCategoriesModule } from './modules/photo-categories/photo-categori
 import { PhotosModule } from './modules/photos/photos.module'
 import { PreviewsModule } from './modules/previews/previews.module'
 import { PricingModule } from './modules/pricing/pricing.module'
+import { RafflesModule } from './modules/raffles/raffles.module'
 import { RecapsModule } from './modules/recaps/recaps.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 import { UsersModule } from './modules/users/users.module'
@@ -121,6 +122,7 @@ import { YupanaModule } from './shared/yupana/yupana.module'
     PreviewsModule,
     RecapsModule,
     WhatsappModule,
+    RafflesModule,
     TenantsModule,
     UsersModule,
     BillingModule,

@@ -39,5 +39,9 @@
   "province": "Province",
   "retouched_photo": "Retouched photo",
   "cost": "Cost",
-  "recap": "Recap"
+  "recap": "Recap",
+  "raffle": "Raffle",
+  "raffle_prize": "Prize",
+  "raffle_round": "Round",
+  "raffle_prize_note": "Note"
 }
